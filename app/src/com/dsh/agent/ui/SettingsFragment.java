@@ -707,12 +707,13 @@ public class SettingsFragment extends Fragment {
         warn.setText("将删除本机保存的全部 API Key 与密钥（当前 " + count + " 项），并销毁 AndroidKeyStore 里的主密钥。"
                 + "删除后无法恢复，已保存的模型会因缺少密钥而调用失败。");
         warn.setTextSize(14);
-        warn.setTextColor(0xFFB3261E);
+        warn.setTextColor(0xFFF87171);
         box.addView(warn);
 
         TextView hint = new TextView(c);
         hint.setText("请输入 " + WIPE_KEYWORD + " 以确认：");
         hint.setTextSize(14);
+        hint.setTextColor(0xFFE7E9F0);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hintLp.topMargin = dp(14);
@@ -721,6 +722,9 @@ public class SettingsFragment extends Fragment {
         final EditText input = new EditText(c);
         input.setSingleLine(true);
         input.setHint(WIPE_KEYWORD);
+        input.setTextColor(0xFFE7E9F0);
+        input.setHintTextColor(0xFFA3A9B8);
+        input.setBackgroundResource(R.drawable.bg_input_dark);
         input.setInputType(InputType.TYPE_CLASS_TEXT
                 | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
                 | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);

@@ -41,6 +41,7 @@
         <item name="android:editTextStyle">@style/Widget.DshAgent.EditText</item>
         <item name="android:listViewStyle">@style/Widget.DshAgent.ListView</item>
         <item name="android:actionBarSize">@dimen/topbar_height</item>
+        <item name="android:alertDialogTheme">@style/Theme.DshAgent.Dialog</item>
     </style>
 
     <style name="Theme.DshAgent.Dark" parent="@android:style/Theme.Material.NoActionBar">
@@ -73,6 +74,7 @@
         <item name="android:editTextStyle">@style/Widget.DshAgent.EditText</item>
         <item name="android:listViewStyle">@style/Widget.DshAgent.ListView</item>
         <item name="android:actionBarSize">@dimen/topbar_height</item>
+        <item name="android:alertDialogTheme">@style/Theme.DshAgent.Dialog</item>
     </style>
 
     <!-- 全屏无系统栏的变体（可选，给沉浸式预览用） -->
@@ -505,4 +507,37 @@
         <item name="android:padding">@dimen/screen_padding</item>
         <item name="android:clipToPadding">false</item>
     </style>
+
+    <!-- ================================================================
+         对话框主题：固定深色，避免系统深色模式下白底浅字看不清
+         框架的 AlertDialog 默认跟随 Theme.Material.Light，即使 values-night
+         把颜色改成了浅色字，对话框底色仍是浅色 —— 用显式深色主题解决。
+         ================================================================ -->
+    <style name="Theme.DshAgent.Dialog" parent="@android:style/Theme.Material.Dialog.Alert">
+        <!-- 背景用框架自带的深色 Material 对话框背景 -->
+        <item name="android:colorBackground">@color/surface_dark</item>
+        <item name="android:colorPrimary">@color/primary_darkmode</item>
+        <item name="android:colorAccent">@color/primary_darkmode</item>
+        <item name="android:textColorPrimary">@color/on_surface_dark</item>
+        <item name="android:textColorSecondary">@color/on_surface_variant_dark</item>
+        <item name="android:textColorTertiary">@color/on_surface_variant_dark</item>
+        <item name="android:textColorHint">@color/on_surface_variant_dark</item>
+        <item name="android:editTextColor">@color/on_surface_dark</item>
+        <item name="android:buttonBarButtonStyle">@style/Widget.DshAgent.DialogButton</item>
+    </style>
+
+    <!-- 对话框里的自建输入框（setView 传入的 EditText/TextView）：固定深色底浅色字 -->
+    <style name="Widget.DshAgent.DialogInput" parent="@android:style/Widget.Material.EditText">
+        <item name="android:background">@drawable/bg_input_dark</item>
+        <item name="android:textColor">@color/on_surface_dark</item>
+        <item name="android:textColorHint">@color/on_surface_variant_dark</item>
+        <item name="android:padding">@dimen/space_10</item>
+    </style>
+
+
+    <style name="Widget.DshAgent.DialogButton" parent="@android:style/Widget.Material.Button.Borderless">
+        <item name="android:textColor">@color/primary_darkmode</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
+
 </resources>

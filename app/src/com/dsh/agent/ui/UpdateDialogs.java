@@ -122,6 +122,7 @@ public final class UpdateDialogs {
         final TextView tv = new TextView(ctx);
         tv.setText("准备下载…");
         tv.setTextSize(13);
+        tv.setTextColor(0xFFE7E9F0);
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         int pad = Util.dp(20);

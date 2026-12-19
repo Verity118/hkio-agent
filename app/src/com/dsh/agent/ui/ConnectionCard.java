@@ -239,20 +239,28 @@ public final class ConnectionCard {
         TextView lbl1 = new TextView(ctx);
         lbl1.setText("码空间 DSH WebUI 地址");
         lbl1.setTextSize(12);
+        lbl1.setTextColor(0xFFE7E9F0);
         box.addView(lbl1);
         final EditText et1 = new EditText(ctx);
         et1.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         et1.setText(ConnectionConfig.codespaceUrl());
+        et1.setTextColor(0xFFE7E9F0);
+        et1.setHintTextColor(0xFFA3A9B8);
+        et1.setBackgroundResource(R.drawable.bg_input_dark);
         box.addView(et1);
         TextView lbl2 = new TextView(ctx);
         lbl2.setText("公共 DSH WebUI 地址");
         lbl2.setTextSize(12);
+        lbl2.setTextColor(0xFFE7E9F0);
         lbl2.setPadding(0, Util.dp(10), 0, 0);
         box.addView(lbl2);
         final EditText et2 = new EditText(ctx);
         et2.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         et2.setHint("https://…");
         et2.setText(ConnectionConfig.publicDshUrl());
+        et2.setTextColor(0xFFE7E9F0);
+        et2.setHintTextColor(0xFFA3A9B8);
+        et2.setBackgroundResource(R.drawable.bg_input_dark);
         box.addView(et2);
 
         show(new AlertDialog.Builder(ctx)

@@ -197,6 +197,9 @@ public final class UpdateCard {
         et.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
         et.setText(UpdateConfig.mirror());
         et.setHint("https://cdn.gh-proxy.org/");
+        et.setTextColor(0xFFE7E9F0);
+        et.setHintTextColor(0xFFA3A9B8);
+        et.setBackgroundResource(R.drawable.bg_input_dark);
         int pad = Util.dp(16);
         LinearLayout box = new LinearLayout(ctx);
         box.setPadding(pad, pad, pad, pad);
@@ -260,6 +263,9 @@ public final class UpdateCard {
         final EditText et = new EditText(ctx);
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         et.setHint("ghp_… 或 github_pat_…");
+        et.setTextColor(0xFFE7E9F0);
+        et.setHintTextColor(0xFFA3A9B8);
+        et.setBackgroundResource(R.drawable.bg_input_dark);
         int pad = Util.dp(16);
         LinearLayout box = new LinearLayout(ctx);
         box.setPadding(pad, pad, pad, pad);
