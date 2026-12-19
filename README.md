@@ -25,6 +25,28 @@
 - **中文输入限制**：Android 的 `input text` 只支持 ASCII。输入中文需要安装 ADBKeyboard 并切换为当前输入法。
 - 截图/无障碍限制：锁屏、权限弹窗、支付银行类应用、部分游戏禁止截屏，此时 Agent 只能拿到 uiautomator 结构。
 
+
+## 连接服务器（码空间 DSH WebUI）
+
+设置页有「连接服务器」卡片，两个按钮，点击后都要先通过**三重警告**才会打开：
+
+1. **连接我的码空间（DSH WebUI）**：打开用户 GitHub Codespaces 里 DSH 的 WebUI。
+   - 警告 1：码空间存储空间有限；警告 2：GitHub 在国内访问很慢；警告 3：最终确认。
+   - 默认 WebUI：`https://stunning-space-meme-gxx7x57pj6q5fvxw5-3080.app.github.dev/?token=...`（端口 3080 的转发地址，`token` 是 DSH 的登录令牌，会自动换成 cookie；DSH 重启后 token 会变，需要在卡片里更新地址）。
+2. **连接公共 DSH（WebUI）**：同样三重警告（里面可能有别人的对话记录；服务器存储空间有限），确认后打开 WebUI。
+
+两个地址都可在卡片里「修改 WebUI 地址」修改并保存在本机。
+
+### 码空间里怎么装 DSH
+
+码空间对应仓库（`Verity118/-`）里的 `.devcontainer/devcontainer.json` 会在 Codespace 创建/启动时：
+
+- `postCreateCommand`：`npm install -g @deepseek-ai/dsh`
+- `postStartCommand`：`dsh --profile web --host 127.0.0.1 --port 3080 --no-open`（DSH 不接受 `0.0.0.0` 通配绑定，必须绑具体地址，这里绑 `127.0.0.1` 以便端口转发）
+- 转发端口 `3080`（`forwardPorts`）
+
+安装完成后，把码空间 Ports 面板里 3080 的转发地址（`https://<codespace>-3080.app.github.dev`）和 DSH 启动时打印的 `?token=` 一起填进 App 的「码空间 WebUI 地址」。
+
 ## 本地网关
 
 在「设置 → 本地模型网关」里开启，其他软件把 Base URL 指向本机地址即可。默认只监听 `127.0.0.1`，打开「允许局域网」后监听 `0.0.0.0`。
