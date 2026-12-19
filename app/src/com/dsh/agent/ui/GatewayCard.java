@@ -70,7 +70,7 @@ public final class GatewayCard {
 
         TextView desc = new TextView(ctx);
         desc.setText("开启后，其他软件可以把 Base URL 指向下面的地址，直接使用本应用的模型。"
-                + "支持 OpenAI Chat、OpenAI Responses 和 Anthropic 三种接口。");
+                + "支持 OpenAI Chat、OpenAI Responses、Anthropic 和 Gemini 四种接口。");
         desc.setTextSize(12);
         desc.setTextColor(0xFF5A5F6B);
         desc.setPadding(0, Util.dp(6), 0, Util.dp(10));
@@ -269,9 +269,10 @@ public final class GatewayCard {
         }
         String host = cfg.allowLan ? localIp() : "127.0.0.1";
         tvEndpoint.setText("OpenAI Base URL: http://" + host + ":" + cfg.port + "/v1"
-                + "\nResponses / Anthropic: 同上地址，路径为 /v1/responses、/v1/messages");
+                + "\nResponses 路径: /v1/responses");
         tvAnthropic.setText("Anthropic Base URL: http://" + host + ":" + cfg.port
-                + "\n（也可写成 /v1/anthropic）");
+                + "（也可写 /v1/anthropic）\nGemini Base URL: http://" + host + ":" + cfg.port
+                + "/v1beta");
         tvKey.setText("API Key: " + (cfg.requireKey ? cfg.apiKey : "（未启用校验）"));
         if (swEnable != null && swEnable.isChecked() != running) {
             // 状态与开关不一致时以实际状态为准显示
@@ -307,6 +308,8 @@ public final class GatewayCard {
                 + "Anthropic Base URL: http://" + host + ":" + cfg.port + "\n"
                 + "（Anthropic 路径也接受 /v1/anthropic 前缀）\n"
                 + "Responses 路径: http://" + host + ":" + cfg.port + "/v1/responses\n"
+                + "Gemini Base URL: http://" + host + ":" + cfg.port + "/v1beta\n"
+                + "（Gemini 的 Key 可用 x-goog-api-key 头或 ?key= 参数）\n"
                 + "API Key: " + (cfg.requireKey ? cfg.apiKey : "（未启用校验）") + "\n"
                 + "模型名: " + defaultModelName()
                 + "\n（也可用别名 hkio-agent 指向当前默认模型）";

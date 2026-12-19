@@ -195,12 +195,18 @@ public final class LocalGateway {
             method = parts[0].toUpperCase();
             path = parts[1];
             String pathOnly = path;
+            String rawQuery = "";
             int q = pathOnly.indexOf('?');
-            if (q >= 0) pathOnly = pathOnly.substring(0, q);
+            if (q >= 0) {
+                rawQuery = pathOnly.substring(q + 1);
+                pathOnly = pathOnly.substring(0, q);
+            }
+            pathOnly = pathOnly.replace("%3A", ":").replace("%3a", ":");
             if (pathOnly.length() > 1 && pathOnly.endsWith("/")) {
                 pathOnly = pathOnly.substring(0, pathOnly.length() - 1);
             }
-            if (isAnthropicPath(pathOnly)) proto = "anthropic";
+            if (isGeminiPath(pathOnly)) proto = "gemini";
+            else if (isAnthropicPath(pathOnly)) proto = "anthropic";
             else if (isResponsesPath(pathOnly)) proto = "responses";
 
             // CORS 预检
@@ -210,8 +216,8 @@ public final class LocalGateway {
                 return;
             }
 
-            // 鉴权
-            if (!authorized(headers)) {
+            // 鉴权（Gemini 客户端还可能把 Key 放在 x-goog-api-key 头或 ?key= 查询参数里）
+            if (!authorized(headers, rawQuery)) {
                 writeProtoError(out, 401, "invalid api key", "invalid_request_error", proto, cors());
                 status = 401;
                 log(method + " " + pathOnly + " 401");
@@ -237,6 +243,15 @@ public final class LocalGateway {
                 status = 200;
             } else if ("/v1/completions".equals(pathOnly) && "POST".equals(method)) {
                 model = completion(pathOnly, body, out);
+                status = 200;
+            } else if ("GET".equals(method) && "/v1beta/models".equals(pathOnly)) {
+                writeJson(out, 200, Json.write(geminiModelsBody()), cors());
+                status = 200;
+            } else if ("POST".equals(method) && isGeminiGeneratePath(pathOnly)) {
+                model = geminiGenerate(pathOnly, rawQuery, body, out);
+                status = 200;
+            } else if ("POST".equals(method) && isGeminiCountTokensPath(pathOnly)) {
+                writeJson(out, 200, Json.write(geminiCountTokens(body)), cors());
                 status = 200;
             } else if ("POST".equals(method) && isResponsesPath(pathOnly)) {
                 model = responses(pathOnly, body, out);
@@ -396,6 +411,16 @@ public final class LocalGateway {
 
     private static void writeProtoError(OutputStream out, int code, String msg, String type,
                                         String proto, Map<String, String> extra) throws IOException {
+        if ("gemini".equals(proto)) {
+            Map<String, Object> inner = new LinkedHashMap<String, Object>();
+            inner.put("code", Integer.valueOf(code));
+            inner.put("message", msg == null ? "error" : msg);
+            inner.put("status", geminiStatus(code));
+            Map<String, Object> root = new LinkedHashMap<String, Object>();
+            root.put("error", inner);
+            writeJson(out, code, Json.write(root), extra);
+            return;
+        }
         if ("anthropic".equals(proto)) {
             Map<String, Object> inner = new LinkedHashMap<String, Object>();
             inner.put("type", anthropicErrorType(code));
@@ -407,6 +432,18 @@ public final class LocalGateway {
             return;
         }
         writeJson(out, code, errorBody(msg, type), extra);
+    }
+
+    private static String geminiStatus(int code) {
+        if (code == 400) return "INVALID_ARGUMENT";
+        if (code == 401) return "UNAUTHENTICATED";
+        if (code == 403) return "PERMISSION_DENIED";
+        if (code == 404) return "NOT_FOUND";
+        if (code == 413) return "INVALID_ARGUMENT";
+        if (code == 429) return "RESOURCE_EXHAUSTED";
+        if (code == 503) return "UNAVAILABLE";
+        if (code == 504) return "DEADLINE_EXCEEDED";
+        return "INTERNAL";
     }
 
     private static String anthropicErrorType(int code) {
@@ -813,6 +850,442 @@ public final class LocalGateway {
         Map<String, Object> resp = new LinkedHashMap<String, Object>();
         resp.put("input_tokens", Integer.valueOf((int) Math.max(1, chars / 4)));
         return resp;
+    }
+
+    // ------------------------------------------------------------------ Gemini 兼容（v1beta）
+
+    private static boolean isGeminiPath(String p) {
+        if (p == null) return false;
+        return p.startsWith("/v1beta") || p.startsWith("/v1beta1")
+                || "/v1beta2".equals(p);
+    }
+
+    private static boolean isGeminiGeneratePath(String p) {
+        String a = geminiAction(p);
+        return "generateContent".equals(a) || "streamGenerateContent".equals(a);
+    }
+
+    private static boolean isGeminiCountTokensPath(String p) {
+        return isGeminiPath(p) && p.endsWith(":countTokens");
+    }
+
+    /**
+     * 解析 Gemini 出参路径：/v1beta/models/{model}:generateContent
+     * 或 /v1beta/models/{model}:streamGenerateContent；返回 action 名（generateContent /
+     * streamGenerateContent / countTokens），不是 Gemini 生成路径返回 null。
+     */
+    private static String geminiAction(String p) {
+        if (p == null) return null;
+        int idx = p.indexOf(":generateContent");
+        if (idx >= 0) return "generateContent";
+        idx = p.indexOf(":streamGenerateContent");
+        if (idx >= 0) return "streamGenerateContent";
+        idx = p.indexOf(":countTokens");
+        if (idx >= 0) return "countTokens";
+        return null;
+    }
+
+    /** 从 /v1beta/models/{model}:xxx 取出 {model}（可能带 models/ 前缀）。 */
+    private static String geminiModelOf(String p) {
+        if (p == null) return "";
+        int i = p.indexOf("/models/");
+        String rest = i >= 0 ? p.substring(i + "/models/".length()) : p;
+        int c = rest.indexOf(':');
+        if (c >= 0) rest = rest.substring(0, c);
+        if (rest.startsWith("models/")) rest = rest.substring("models/".length());
+        return rest;
+    }
+
+    /** GET /v1beta/models：Gemini 格式的模型列表。 */
+    private static Map<String, Object> geminiModelsBody() {
+        List<Object> models = new ArrayList<Object>();
+        List<ModelConfig> list = safeModels();
+        for (int i = 0; i < list.size(); i++) {
+            ModelConfig c = list.get(i);
+            if (c == null) continue;
+            String id = (c.model == null || c.model.isEmpty()) ? c.name : c.model;
+            if (id == null || id.isEmpty()) id = "model-" + i;
+            String name = (c.name == null || c.name.isEmpty()) ? id : c.name;
+            Map<String, Object> m = new LinkedHashMap<String, Object>();
+            m.put("name", "models/" + id);
+            m.put("displayName", name);
+            m.put("description", "");
+            m.put("supportedGenerationMethods",
+                    new ArrayList<Object>(java.util.Arrays.asList("generateContent", "streamGenerateContent")));
+            models.add(m);
+        }
+        Map<String, Object> root = new LinkedHashMap<String, Object>();
+        root.put("models", models);
+        return root;
+    }
+
+    // ---- 请求解析
+
+    private static String geminiRoleOf(String role) {
+        if ("model".equals(role) || "assistant".equals(role)) return "model";
+        if ("system".equals(role) || "developer".equals(role)) return "user";
+        return "user";
+    }
+
+    /** 把 parts 数组里的文本 / 图片提取出来；返回文本，图片引用通过 outImg[0] 回传。 */
+    private static String geminiPartsText(Object partsObj, String[] outImg) {
+        if (!(partsObj instanceof List)) return "";
+        List<Object> parts = (List<Object>) partsObj;
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < parts.size(); i++) {
+            Object o = parts.get(i);
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> p = (Map<String, Object>) o;
+            String text = Json.str(p, "text", "");
+            if (p.containsKey("text")) {
+                if (text.length() > 0) {
+                    if (b.length() > 0) b.append('\n');
+                    b.append(text);
+                }
+            } else if (p.containsKey("inlineData") || p.containsKey("inline_data")) {
+                Object inl = p.containsKey("inlineData") ? p.get("inlineData") : p.get("inline_data");
+                if (inl instanceof Map) {
+                    String data = Json.str((Map<String, Object>) inl, "data", "");
+                    if (outImg != null && data.length() > 0) outImg[0] = data;
+                }
+            } else if (p.containsKey("functionCall") || p.containsKey("function_call")) {
+                // assistant 的工具调用在 geminiMessages 里单独处理
+            } else if (p.containsKey("functionResponse") || p.containsKey("function_response")) {
+                // user 的工具结果
+            }
+        }
+        return b.toString();
+    }
+
+    private static List<Message> parseGeminiMessages(Map<String, Object> req) {
+        List<Message> outM = new ArrayList<Message>();
+        Object sys = req.get("systemInstruction");
+        if (!(sys instanceof Map)) sys = req.get("system_instruction");
+        if (sys instanceof Map) {
+            String s = geminiPartsText(Json.obj(sys).get("parts"), null);
+            if (s.length() > 0) outM.add(Message.sys(s));
+        }
+        Object raw = req.get("contents");
+        if (!(raw instanceof List)) return outM;
+        List<Object> contents = (List<Object>) raw;
+        for (int i = 0; i < contents.size(); i++) {
+            Object o = contents.get(i);
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> c = (Map<String, Object>) o;
+            String role = Json.str(c, "role", "user");
+            Object partsObj = c.get("parts");
+            if (!(partsObj instanceof List)) continue;
+            List<Object> parts = (List<Object>) partsObj;
+
+            boolean isModel = "model".equals(role) || "assistant".equals(role);
+            if (isModel) {
+                StringBuilder text = new StringBuilder();
+                List<ToolCall> calls = new ArrayList<ToolCall>();
+                for (int j = 0; j < parts.size(); j++) {
+                    Object po = parts.get(j);
+                    if (!(po instanceof Map)) continue;
+                    Map<String, Object> p = (Map<String, Object>) po;
+                    if (p.containsKey("functionCall") || p.containsKey("function_call")) {
+                        Object fc = p.containsKey("functionCall") ? p.get("functionCall") : p.get("function_call");
+                        if (fc instanceof Map) {
+                            Map<String, Object> fcm = (Map<String, Object>) fc;
+                            String name = Json.str(fcm, "name", "");
+                            Object args = fcm.get("args");
+                            String argsJson = args == null ? "{}" : Json.write(args);
+                            calls.add(new ToolCall(newId("call_"), name, argsJson));
+                        }
+                    } else if (p.containsKey("text")) {
+                        String t = Json.str(p, "text", "");
+                        if (t.length() > 0) {
+                            if (text.length() > 0) text.append('\n');
+                            text.append(t);
+                        }
+                    }
+                }
+                if (calls.isEmpty()) outM.add(Message.assistant(text.toString()));
+                else outM.add(Message.assistantTools(text.toString(), calls));
+            } else {
+                StringBuilder text = new StringBuilder();
+                String[] img = new String[1];
+                for (int j = 0; j < parts.size(); j++) {
+                    Object po = parts.get(j);
+                    if (!(po instanceof Map)) continue;
+                    Map<String, Object> p = (Map<String, Object>) po;
+                    if (p.containsKey("functionResponse") || p.containsKey("function_response")) {
+                        Object fr = p.containsKey("functionResponse") ? p.get("functionResponse") : p.get("function_response");
+                        if (fr instanceof Map) {
+                            Map<String, Object> frm = (Map<String, Object>) fr;
+                            String name = Json.str(frm, "name", "");
+                            Object resp = frm.get("response");
+                            String content = resp == null ? "" : (resp instanceof String
+                                    ? (String) resp : Json.write(resp));
+                            Message tm = Message.tool(newId("call_"), name, content);
+                            outM.add(tm);
+                        }
+                    } else if (p.containsKey("inlineData") || p.containsKey("inline_data")) {
+                        Object inl = p.containsKey("inlineData") ? p.get("inlineData") : p.get("inline_data");
+                        if (inl instanceof Map) {
+                            String data = Json.str((Map<String, Object>) inl, "data", "");
+                            if (data.length() > 0) img[0] = data;
+                        }
+                    } else {
+                        String t = Json.str(p, "text", "");
+                        if (t.length() > 0) {
+                            if (text.length() > 0) text.append('\n');
+                            text.append(t);
+                        }
+                    }
+                }
+                if (text.length() > 0 || img[0] != null) {
+                    Message um = Message.user(text.toString());
+                    if (img[0] != null) um.imageBase64 = img[0];
+                    outM.add(um);
+                }
+            }
+        }
+        return outM;
+    }
+
+    private static List<Tool> parseGeminiTools(Map<String, Object> req) {
+        Object raw = req.get("tools");
+        if (!(raw instanceof List)) return null;
+        List<Object> arr = (List<Object>) raw;
+        List<Tool> tools = new ArrayList<Tool>();
+        for (int i = 0; i < arr.size(); i++) {
+            Object o = arr.get(i);
+            if (!(o instanceof Map)) continue;
+            Map<String, Object> m = (Map<String, Object>) o;
+            Object decls = m.get("functionDeclarations");
+            if (!(decls instanceof List)) decls = m.get("function_declarations");
+            if (!(decls instanceof List)) continue;
+            List<Object> dl = (List<Object>) decls;
+            for (int j = 0; j < dl.size(); j++) {
+                Object d = dl.get(j);
+                if (!(d instanceof Map)) continue;
+                Map<String, Object> dm = (Map<String, Object>) d;
+                String name = Json.str(dm, "name", "");
+                if (name.isEmpty()) continue;
+                String desc = Json.str(dm, "description", "");
+                Object params = dm.get("parameters");
+                Map<String, Object> schema = (params instanceof Map)
+                        ? (Map<String, Object>) params : Tool.emptySchema();
+                tools.add(new Tool(name, desc, schema));
+            }
+        }
+        return tools.isEmpty() ? null : tools;
+    }
+
+    // ---- 响应组装
+
+    private static Map<String, Object> geminiUsage() {
+        Map<String, Object> u = new LinkedHashMap<String, Object>();
+        u.put("promptTokenCount", Integer.valueOf(0));
+        u.put("candidatesTokenCount", Integer.valueOf(0));
+        u.put("totalTokenCount", Integer.valueOf(0));
+        return u;
+    }
+
+    private static Map<String, Object> geminiResponse(String model, Message last, String fallbackText) {
+        String text = last == null ? fallbackText : last.textOrEmpty();
+        boolean hasTool = last != null && last.toolCalls != null && !last.toolCalls.isEmpty();
+        List<Object> parts = new ArrayList<Object>();
+        if (text != null && text.length() > 0) {
+            Map<String, Object> t = new LinkedHashMap<String, Object>();
+            t.put("text", text);
+            parts.add(t);
+        }
+        if (hasTool) {
+            for (int i = 0; i < last.toolCalls.size(); i++) {
+                ToolCall c = last.toolCalls.get(i);
+                if (c == null) continue;
+                Map<String, Object> fc = new LinkedHashMap<String, Object>();
+                fc.put("name", c.name == null ? "" : c.name);
+                fc.put("args", c.args());
+                Map<String, Object> p = new LinkedHashMap<String, Object>();
+                p.put("functionCall", fc);
+                parts.add(p);
+            }
+        }
+        if (parts.isEmpty()) {
+            Map<String, Object> t = new LinkedHashMap<String, Object>();
+            t.put("text", "");
+            parts.add(t);
+        }
+        Map<String, Object> content = new LinkedHashMap<String, Object>();
+        content.put("role", "model");
+        content.put("parts", parts);
+
+        Map<String, Object> cand = new LinkedHashMap<String, Object>();
+        cand.put("content", content);
+        cand.put("finishReason", hasTool ? "STOP" : "STOP");
+        cand.put("index", Integer.valueOf(0));
+        List<Object> cands = new ArrayList<Object>();
+        cands.add(cand);
+
+        Map<String, Object> root = new LinkedHashMap<String, Object>();
+        root.put("candidates", cands);
+        root.put("usageMetadata", geminiUsage());
+        root.put("modelVersion", model == null ? "" : model);
+        return root;
+    }
+
+    private static void writeGeminiStreamHead(OutputStream out) throws IOException {
+        StringBuilder h = new StringBuilder();
+        h.append("HTTP/1.1 200 OK\r\n");
+        h.append("Content-Type: text/event-stream; charset=utf-8\r\n");
+        h.append("Cache-Control: no-cache\r\n");
+        h.append("Connection: close\r\n");
+        h.append("X-Accel-Buffering: no\r\n");
+        h.append("Access-Control-Allow-Origin: *\r\n");
+        h.append("Access-Control-Allow-Headers: *\r\n");
+        h.append("\r\n");
+        out.write(h.toString().getBytes("UTF-8"));
+        out.flush();
+    }
+
+    private static void geminiStreamChunk(OutputStream out, String model, String text,
+                                         List<ToolCall> calls, String finishReason) throws IOException {
+        List<Object> parts = new ArrayList<Object>();
+        if (text != null && text.length() > 0) {
+            Map<String, Object> t = new LinkedHashMap<String, Object>();
+            t.put("text", text);
+            parts.add(t);
+        }
+        if (calls != null && !calls.isEmpty()) {
+            for (int i = 0; i < calls.size(); i++) {
+                ToolCall c = calls.get(i);
+                if (c == null) continue;
+                Map<String, Object> fc = new LinkedHashMap<String, Object>();
+                fc.put("name", c.name == null ? "" : c.name);
+                fc.put("args", c.args());
+                Map<String, Object> p = new LinkedHashMap<String, Object>();
+                p.put("functionCall", fc);
+                parts.add(p);
+            }
+        }
+        if (parts.isEmpty()) {
+            Map<String, Object> t = new LinkedHashMap<String, Object>();
+            t.put("text", "");
+            parts.add(t);
+        }
+        Map<String, Object> content = new LinkedHashMap<String, Object>();
+        content.put("role", "model");
+        content.put("parts", parts);
+        Map<String, Object> cand = new LinkedHashMap<String, Object>();
+        cand.put("content", content);
+        cand.put("index", Integer.valueOf(0));
+        if (finishReason != null) cand.put("finishReason", finishReason);
+        List<Object> cands = new ArrayList<Object>();
+        cands.add(cand);
+
+        Map<String, Object> root = new LinkedHashMap<String, Object>();
+        root.put("candidates", cands);
+        root.put("usageMetadata", geminiUsage());
+        if (model != null && model.length() > 0) root.put("modelVersion", model);
+        writeRaw(out, "data: " + Json.write(root) + "\n\n");
+        out.flush();
+    }
+
+    private static Map<String, Object> geminiCountTokens(byte[] body) {
+        Map<String, Object> req;
+        try {
+            req = Json.obj(Json.parse(new String(body, "UTF-8")));
+        } catch (Throwable t) {
+            req = new LinkedHashMap<String, Object>();
+        }
+        long chars = 0;
+        List<Message> msgs = parseGeminiMessages(req);
+        for (int i = 0; i < msgs.size(); i++) {
+            Message m = msgs.get(i);
+            chars += m == null ? 0 : m.textOrEmpty().length();
+        }
+        Map<String, Object> resp = new LinkedHashMap<String, Object>();
+        resp.put("totalTokens", Integer.valueOf((int) Math.max(1, chars / 4)));
+        return resp;
+    }
+
+    private static String geminiGenerate(String path, String query, byte[] body, OutputStream out) throws Exception {
+        Map<String, Object> req;
+        try {
+            req = Json.obj(Json.parse(new String(body, "UTF-8")));
+        } catch (Throwable t) {
+            throw new BadRequest("请求体不是合法 JSON: " + describe(t));
+        }
+        String action = geminiAction(path);
+        if (action == null) action = "generateContent";
+        boolean stream = "streamGenerateContent".equals(action)
+                || (query != null && query.indexOf("alt=sse") >= 0);
+
+        String modelInPath = geminiModelOf(path);
+        List<Message> msgs = parseGeminiMessages(req);
+        if (msgs.isEmpty()) throw new BadRequest("contents 不能为空");
+
+        ModelConfig cfg = pickModel(modelInPath);
+        if (cfg == null) throw new BadRequest("没有可用的模型配置，请先在应用中添加模型");
+
+        List<Tool> tools = parseGeminiTools(req);
+
+        ModelConfig run = cfg.copy();
+        Object genCfg = req.get("generationConfig");
+        if (genCfg instanceof Map) {
+            Map<String, Object> g = Json.obj(genCfg);
+            double temp = asDouble(g.get("temperature"), run.temperature);
+            run.temperature = temp;
+            int maxOut = Json.i(g, "maxOutputTokens", 0);
+            if (maxOut > 0) run.maxTokens = maxOut;
+        }
+        GatewayPrompt.apply(msgs);
+
+        String displayModel = (modelInPath == null || modelInPath.isEmpty()) ? run.model : modelInPath;
+
+        ChatClient client = LlmFactory.create(run);
+        if (client == null) throw new BadRequest("无法创建模型客户端，请检查模型配置");
+        sActive.add(client);
+
+        try {
+            if (stream) {
+                writeGeminiStreamHead(out);
+                Result r;
+                try {
+                    r = callModel(client, msgs, tools, new DeltaSink() {
+                        public void onDelta(String text) throws IOException {
+                            if (text == null || text.length() == 0) return;
+                            geminiStreamChunk(out, displayModel, text, null, null);
+                        }
+                    });
+                } catch (Throwable t) {
+                    geminiStreamError(out, describe(t));
+                    return displayModel;
+                }
+                Message last = r.message;
+                if (last != null && last.toolCalls != null && !last.toolCalls.isEmpty()) {
+                    geminiStreamChunk(out, displayModel, null, last.toolCalls, "STOP");
+                } else {
+                    geminiStreamChunk(out, displayModel, "", null, "STOP");
+                }
+                out.flush();
+            } else {
+                Result r = callModel(client, msgs, tools);
+                Map<String, Object> resp = geminiResponse(displayModel, r.message, r.text);
+                writeJson(out, 200, Json.write(resp), cors());
+            }
+        } finally {
+            sActive.remove(client);
+        }
+        return displayModel;
+    }
+
+    private static void geminiStreamError(OutputStream out, String msg) throws IOException {
+        Map<String, Object> inner = new LinkedHashMap<String, Object>();
+        inner.put("code", Integer.valueOf(500));
+        inner.put("message", msg == null ? "error" : msg);
+        inner.put("status", "INTERNAL");
+        Map<String, Object> root = new LinkedHashMap<String, Object>();
+        root.put("error", inner);
+        try {
+            writeRaw(out, "data: " + Json.write(root) + "\n\n");
+            out.flush();
+        } catch (Throwable ignored) {}
     }
 
     // ------------------------------------------------------------------ OpenAI Responses
@@ -1842,20 +2315,46 @@ public final class LocalGateway {
     // ------------------------------------------------------------------ 鉴权与日志
 
     private static boolean authorized(Map<String, String> headers) {
+        return authorized(headers, "");
+    }
+
+    private static boolean authorized(Map<String, String> headers, String query) {
         GatewayConfig c = sCfg;
         if (c == null || !c.requireKey) return true;
         String want = c.apiKey;
         if (want == null || want.isEmpty()) return true;
         String auth = headers.get("authorization");
-        if (auth == null) {
-            String alt = headers.get("x-api-key");
-            return alt != null && constantEquals(want, alt.trim());
+        if (auth != null) {
+            auth = auth.trim();
+            if (auth.toLowerCase().startsWith("bearer ")) {
+                return constantEquals(want, auth.substring(7).trim());
+            }
+            return constantEquals(want, auth);
         }
-        auth = auth.trim();
-        if (auth.toLowerCase().startsWith("bearer ")) {
-            return constantEquals(want, auth.substring(7).trim());
+        String alt = headers.get("x-api-key");
+        if (alt != null) return constantEquals(want, alt.trim());
+        alt = headers.get("x-goog-api-key");
+        if (alt != null) return constantEquals(want, alt.trim());
+        String qk = queryParam(query, "key");
+        return qk != null && constantEquals(want, qk.trim());
+    }
+
+    private static String queryParam(String query, String name) {
+        if (query == null || query.length() == 0) return null;
+        String[] parts = query.split("&");
+        for (int i = 0; i < parts.length; i++) {
+            String p = parts[i];
+            int eq = p.indexOf('=');
+            String k = eq >= 0 ? p.substring(0, eq) : p;
+            if (!name.equals(k)) continue;
+            String v = eq >= 0 ? p.substring(eq + 1) : "";
+            try {
+                return java.net.URLDecoder.decode(v, "UTF-8");
+            } catch (Throwable t) {
+                return v;
+            }
         }
-        return constantEquals(want, auth);
+        return null;
     }
 
     private static boolean constantEquals(String a, String b) {

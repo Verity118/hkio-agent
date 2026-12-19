@@ -3,7 +3,7 @@
 一个借助 Shizuku 提权的 Android AI Agent 应用：配置自己的模型 API，让模型通过 GUI 自动化完成手机上的各种操作；同时附带命令助手和一个本地多协议模型网关。
 
 - 包名：`com.dsh.agent`
-- 版本：1.0.2（versionCode 3）
+- 版本：1.0.4（versionCode 5）
 - minSdk 26 / targetSdk 34
 - 纯 Java，**无 Gradle、无 AndroidX、无第三方库**（Shizuku API 除外）
 - 应用内选择签名 **Hkio**，APK 使用 v1 + v2 + v3 三档签名
@@ -15,7 +15,7 @@
 | **Agent（GUI 自动化）** | 用自然语言描述任务，模型读取屏幕（uiautomator dump）、决定下一步动作（点击/滑动/输入/启动应用…），循环执行直到完成 |
 | **命令助手** | 执行 shell 命令，把输出交给 AI 点评风险与含义、给出下一步建议；也可以直接向助手提问。危险命令强制二次确认 |
 | **模型配置** | 支持多种「兼容形式」：OpenAI Chat Completions、OpenAI Responses、Anthropic Messages、Gemini、DeepSeek、OpenRouter、Ollama、LM Studio、自定义 BaseURL |
-| **本地网关** | 在手机本地启动多协议 HTTP 服务，让其他软件也能使用本应用配置的模型（见下文） |
+| **本地网关** | 在手机本地启动多协议 HTTP 服务（OpenAI Chat / OpenAI Responses / Anthropic / Gemini），让其他软件也能使用本应用配置的模型（见下文） |
 | **设置** | Shizuku 授权状态、权限跳转、日志导出、清除密钥、关于信息 |
 
 ## 权限与前置条件
@@ -35,12 +35,17 @@
 | OpenAI Responses | `POST /v1/responses` |
 | Anthropic Messages | `POST /v1/messages`、`POST /v1/messages/count_tokens` |
 | Anthropic 前缀兼容 | `/v1/anthropic/v1/messages`、`/v1/anthropic/messages` 等 |
+| Gemini generateContent | `POST /v1beta/models/{model}:generateContent` |
+| Gemini streamGenerateContent | `POST /v1beta/models/{model}:streamGenerateContent`（`?alt=sse`） |
+| Gemini countTokens | `POST /v1beta/models/{model}:countTokens` |
+| Gemini 模型列表 | `GET /v1beta/models` |
 | 模型列表 | `GET /v1/models`（带 `anthropic-version` 或 `x-api-key` 头时返回 Anthropic 列表格式） |
 | 健康检查 | `GET /health` |
 
 - **OpenAI 兼容客户端**：Base URL 填 `http://127.0.0.1:8080/v1`
 - **Anthropic 客户端**：Base URL 填 `http://127.0.0.1:8080`（SDK 会自己拼 `/v1/messages`）
 - **Responses 客户端**：Base URL 填 `http://127.0.0.1:8080/v1`
+- **Gemini 客户端**：Base URL 填 `http://127.0.0.1:8080/v1beta`；Key 可用 `x-goog-api-key` 头、`?key=` 参数或 `Authorization: Bearer`
 - **模型名**：填 `hkio-agent`（指向 App 里的默认模型），或任一已配置模型的 ID / 显示名
 - **API Key**：设置页卡片里显示的网关 Key
 
@@ -61,6 +66,11 @@ curl http://127.0.0.1:8080/v1/messages \
 curl http://127.0.0.1:8080/v1/responses \
   -H "Authorization: Bearer <网关 Key>" -H "Content-Type: application/json" \
   -d '{"model":"hkio-agent","input":"你好"}'
+
+# Gemini generateContent
+curl "http://127.0.0.1:8080/v1beta/models/hkio-agent:generateContent" \
+  -H "x-goog-api-key: <网关 Key>" -H "Content-Type: application/json" \
+  -d '{"contents":[{"role":"user","parts":[{"text":"你好"}]}]}'
 ```
 
 支持流式（SSE）与工具调用；请求超时 120 秒。
