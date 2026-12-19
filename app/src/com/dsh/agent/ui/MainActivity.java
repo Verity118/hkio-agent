@@ -107,6 +107,26 @@ public class MainActivity extends Activity {
 
         EventBus.register(busListener);
         ensureNotificationPermission();
+        checkUpdateOnStart();
+    }
+
+    /**
+     * 每次打开应用都静默检查一次更新：没有新版本或检查失败都不打扰用户；
+     * 有新版本才弹窗（由 {@link UpdateDialogs} 负责）。
+     */
+    private void checkUpdateOnStart() {
+        try {
+            com.dsh.agent.update.UpdateChecker.check(new com.dsh.agent.update.UpdateChecker.Cb() {
+                public void onResult(final com.dsh.agent.update.UpdateChecker.Result r) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (r != null && r.updateAvailable && r.release != null) {
+                        UpdateDialogs.showIfUpdate(MainActivity.this, r, false);
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            Log.e(TAG, "startup update check failed", t);
+        }
     }
 
     @Override

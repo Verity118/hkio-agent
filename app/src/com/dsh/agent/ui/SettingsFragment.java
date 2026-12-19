@@ -175,6 +175,7 @@ public class SettingsFragment extends Fragment {
         fillAbout();
         attachGuiAutomationCard(view);
         attachGatewayCard(view);
+        attachUpdateCard(view);
         refreshStatus();
     }
 
@@ -830,6 +831,18 @@ public class SettingsFragment extends Fragment {
 
     /** ScrollView 只能有一个子 View，所以往它的内容 LinearLayout 里加。 */
     private GatewayCard gatewayCard;
+    private UpdateCard updateCard;
+
+    private void attachUpdateCard(View root) {
+        ViewGroup host = contentHost(root);
+        if (host == null) return;
+        try {
+            updateCard = new UpdateCard(getActivity());
+            updateCard.attach(host);
+        } catch (Throwable t) {
+            Log.e(TAG, "更新卡片创建失败", t);
+        }
+    }
 
     private void attachGatewayCard(View root) {
         ViewGroup host = contentHost(root);

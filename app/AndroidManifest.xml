@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.agent"
-    android:versionCode="3"
-    android:versionName="1.0.2">
+    android:versionCode="4"
+    android:versionName="1.0.3">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -32,6 +32,9 @@
 
     <!-- Shizuku 客户端权限（通常由 AAR 的 manifest 合并带入；手工 aapt2 构建不会合并，必须手写） -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+
+    <!-- 应用内更新：允许安装下载好的新版本 APK（Android 8+ 需在设置里授予本应用「安装未知应用」） -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!--
         说明（有意不声明）：
@@ -92,6 +95,13 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- 应用内更新：给系统安装器提供 content:// URI（本工程没有 AndroidX FileProvider） -->
+        <provider
+            android:name=".update.ApkProvider"
+            android:authorities="com.dsh.agent.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <!-- 无 Service 声明：本版本不使用常驻前台服务，全部长任务走 App.io() -->
 
