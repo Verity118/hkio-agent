@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 设置页：Shizuku 状态、权限、危险操作、关于 -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/surface"
+    android:fillViewport="true"
+    android:scrollbars="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/space_m"
+        android:paddingLeft="@dimen/space_m"
+        android:paddingEnd="@dimen/space_m"
+        android:paddingRight="@dimen/space_m"
+        android:paddingTop="@dimen/space_m"
+        android:paddingBottom="@dimen/space_l">
+
+        <!-- Shizuku 状态卡 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/space_m"
+            android:elevation="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:baselineAligned="false">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:src="@drawable/ic_cloud"
+                    android:tint="@color/primary"
+                    android:contentDescription="@string/app_name" />
+
+                <TextView
+                    android:id="@+id/tv_shizuku_title"
+                    style="@style/SectionTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/space_s"
+                    android:layout_marginLeft="@dimen/space_s"
+                    android:textColor="@color/on_surface" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tv_shizuku_status"
+                style="@style/BodyText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:textColor="@color/on_surface_variant" />
+
+            <TextView
+                android:id="@+id/tv_mode"
+                style="@style/CaptionText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:background="@drawable/bg_pill"
+                android:paddingStart="@dimen/space_s"
+                android:paddingLeft="@dimen/space_s"
+                android:paddingEnd="@dimen/space_s"
+                android:paddingRight="@dimen/space_s"
+                android:paddingTop="@dimen/space_xs"
+                android:paddingBottom="@dimen/space_xs"
+                android:textColor="@color/on_primary_container" />
+
+            <Button
+                android:id="@+id/btn_shizuku"
+                style="@style/ButtonPrimary"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/space_m"
+                android:drawableStart="@drawable/ic_check"
+                android:drawablePadding="@dimen/space_s"
+                android:gravity="center" />
+        </LinearLayout>
+
+        <!-- 权限 -->
+        <TextView
+            android:id="@+id/tv_permission_title"
+            style="@style/SectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_l"
+            android:layout_marginBottom="@dimen/space_s"
+            android:textColor="@color/on_surface" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:elevation="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="@dimen/space_m"
+                android:baselineAligned="false">
+
+                <TextView
+                    android:id="@+id/tv_overlay_title"
+                    style="@style/BodyText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/on_surface" />
+
+                <Button
+                    android:id="@+id/btn_overlay"
+                    style="@style/ButtonOutlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/space_m"
+                    android:paddingLeft="@dimen/space_m"
+                    android:paddingEnd="@dimen/space_m"
+                    android:paddingRight="@dimen/space_m" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="@dimen/space_m"
+                android:layout_marginLeft="@dimen/space_m"
+                android:layout_marginEnd="@dimen/space_m"
+                android:layout_marginRight="@dimen/space_m"
+                android:background="@drawable/bg_divider" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="@dimen/space_m"
+                android:baselineAligned="false">
+
+                <TextView
+                    android:id="@+id/tv_notification_title"
+                    style="@style/BodyText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/on_surface" />
+
+                <Button
+                    android:id="@+id/btn_notification"
+                    style="@style/ButtonOutlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/space_m"
+                    android:paddingLeft="@dimen/space_m"
+                    android:paddingEnd="@dimen/space_m"
+                    android:paddingRight="@dimen/space_m" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 危险操作 -->
+        <TextView
+            android:id="@+id/tv_danger_title"
+            style="@style/SectionTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_l"
+            android:layout_marginBottom="@dimen/space_s"
+            android:textColor="@color/danger" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:padding="@dimen/space_m"
+            android:elevation="1dp">
+
+            <Button
+                android:id="@+id/btn_clear_log"
+                style="@style/ButtonOutlined"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:drawableStart="@drawable/ic_copy"
+                android:drawablePadding="@dimen/space_s"
+                android:gravity="center" />
+
+            <Button
+                android:id="@+id/btn_export_log"
+                style="@style/ButtonOutlined"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/space_s"
+                android:drawableStart="@drawable/ic_copy"
+                android:drawablePadding="@dimen/space_s"
+                android:gravity="center" />
+
+            <Button
+                android:id="@+id/btn_wipe_keys"
+                style="@style/ButtonDanger"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="@dimen/space_s"
+                android:drawableStart="@drawable/ic_warning"
+                android:drawablePadding="@dimen/space_s"
+                android:gravity="center" />
+        </LinearLayout>
+
+        <!-- 关于 -->
+        <TextView
+            android:id="@+id/tv_about"
+            style="@style/CaptionText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_l"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/on_surface_variant" />
+    </LinearLayout>
+</ScrollView>

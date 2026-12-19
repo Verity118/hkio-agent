@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  网络安全配置：
+  云端模型（OpenAI / Anthropic / DeepSeek 等）走 HTTPS；
+  用户自填的本地 / 局域网模型（Ollama、LM Studio、自建 OpenAI 兼容网关，如 http://192.168.1.10:11434）
+  大多是明文 HTTP，因此允许 cleartext。这里不做域名白名单——本地地址由用户在「模型」页面自由填写，
+  无法预先枚举；真正的边界在 UI 层提示与用户自己的确认。
+-->
+<network-security-config>
+
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- 常见本地推理服务的明文放行（显式写出，便于阅读意图；base-config 已全局放开） -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+
+</network-security-config>

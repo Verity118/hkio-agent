@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Agent 任务页：模型选择 + 任务输入 + 运行控制 + 状态卡 + 步骤时间线 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/surface"
+    android:paddingStart="@dimen/space_m"
+    android:paddingLeft="@dimen/space_m"
+    android:paddingEnd="@dimen/space_m"
+    android:paddingRight="@dimen/space_m"
+    android:paddingTop="@dimen/space_m"
+    android:paddingBottom="@dimen/space_s">
+
+    <!-- 模型选择行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+
+        <Spinner
+            android:id="@+id/spinner_model"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:spinnerMode="dropdown"
+            android:background="@drawable/bg_input"
+            android:paddingStart="@dimen/space_m"
+            android:paddingLeft="@dimen/space_m"
+            android:paddingEnd="@dimen/space_m"
+            android:paddingRight="@dimen/space_m"
+            android:contentDescription="@string/app_name" />
+
+        <Button
+            android:id="@+id/btn_refresh_model"
+            style="@style/ButtonOutlined"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/space_s"
+            android:layout_marginLeft="@dimen/space_s"
+            android:gravity="center"
+            android:paddingStart="@dimen/space_m"
+            android:paddingLeft="@dimen/space_m"
+            android:paddingEnd="@dimen/space_m"
+            android:paddingRight="@dimen/space_m" />
+    </LinearLayout>
+
+    <!-- 任务输入 -->
+    <EditText
+        android:id="@+id/et_task"
+        style="@style/Input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_m"
+        android:background="@drawable/bg_input"
+        android:gravity="top|start"
+        android:inputType="textMultiLine|textCapSentences"
+        android:minLines="3"
+        android:maxLines="6"
+        android:padding="@dimen/space_m"
+        android:textSize="@dimen/text_body"
+        android:textColor="@color/on_surface"
+        android:textColorHint="@color/on_surface_variant"
+        android:importantForAutofill="no" />
+
+    <!-- 开始 / 停止 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_m"
+        android:orientation="horizontal"
+        android:baselineAligned="false">
+
+        <Button
+            android:id="@+id/btn_run"
+            style="@style/ButtonPrimary"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:drawableStart="@drawable/ic_play"
+            android:drawablePadding="@dimen/space_s"
+            android:gravity="center" />
+
+        <Button
+            android:id="@+id/btn_stop"
+            style="@style/ButtonOutlined"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/space_s"
+            android:layout_marginLeft="@dimen/space_s"
+            android:drawableStart="@drawable/ic_stop"
+            android:drawablePadding="@dimen/space_s"
+            android:enabled="false"
+            android:gravity="center" />
+    </LinearLayout>
+
+    <!-- 状态卡 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_m"
+        android:orientation="vertical"
+        android:background="@drawable/bg_card"
+        android:padding="@dimen/space_m"
+        android:elevation="1dp">
+
+        <TextView
+            android:id="@+id/tv_status"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/on_surface" />
+    </LinearLayout>
+
+    <!-- 分隔线 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="@dimen/space_m"
+        android:layout_marginBottom="@dimen/space_s"
+        android:background="@drawable/bg_divider" />
+
+    <!-- 步骤时间线 -->
+    <ScrollView
+        android:id="@+id/sv_steps"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:scrollbars="vertical"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:id="@+id/list_steps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+</LinearLayout>

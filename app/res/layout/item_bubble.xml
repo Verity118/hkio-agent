@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  聊天气泡：role 小字 + 正文（可选中）。
+  对齐约定（代码里设置，二选一）：
+    AI 回复靠左   → spacer_left.setVisibility(GONE)，spacer_right 保持 VISIBLE(weight=1)
+    用户消息靠右   → spacer_right.setVisibility(GONE)，spacer_left 保持 VISIBLE(weight=1)
+  同时把气泡容器背景换成 bg_bubble_ai / bg_bubble_user。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="@dimen/space_xs"
+    android:layout_marginBottom="@dimen/space_xs"
+    android:orientation="horizontal"
+    android:baselineAligned="false">
+
+    <!-- 左侧弹簧：用户气泡时 GONE -->
+    <View
+        android:id="@+id/spacer_left"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+
+    <LinearLayout
+        android:id="@+id/bubble_body"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxWidth="300dp"
+        android:orientation="vertical"
+        android:background="@drawable/bg_bubble_ai"
+        android:padding="@dimen/space_m">
+
+        <TextView
+            android:id="@+id/tv_role"
+            style="@style/CaptionText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:textColor="@color/on_surface_variant" />
+
+        <TextView
+            android:id="@+id/tv_text"
+            style="@style/BodyText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/on_surface"
+            android:textIsSelectable="true" />
+    </LinearLayout>
+
+    <!-- 右侧弹簧：AI 气泡时 GONE -->
+    <View
+        android:id="@+id/spacer_right"
+        android:layout_width="0dp"
+        android:layout_height="1dp"
+        android:layout_weight="1" />
+</LinearLayout>

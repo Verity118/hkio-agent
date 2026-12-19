@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模型：芯片（纯白，放在主色填充按钮上） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillType="evenOdd"
+        android:fillColor="@color/on_primary"
+        android:pathData="M7,7 H17 A1,1 0 0 1 18,8 V16 A1,1 0 0 1 17,17 H7 A1,1 0 0 1 6,16 V8 A1,1 0 0 1 7,7 Z M9,9 H15 V15 H9 Z M9.2,3 H10.6 V7 H9.2 Z M13.4,3 H14.8 V7 H13.4 Z M9.2,17 H10.6 V21 H9.2 Z M13.4,17 H14.8 V21 H13.4 Z M3,9.2 H7 V10.6 H3 Z M17,9.2 H21 V10.6 H17 Z M3,13.4 H7 V14.8 H3 Z M17,13.4 H21 V14.8 H17 Z" />
+</vector>

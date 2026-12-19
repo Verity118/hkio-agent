@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面长按快捷方式。
+  注意：shortcutShortLabel / shortcutLongLabel 必须是字符串资源引用（不能写内联文本），
+  这里复用确定存在的 @string/app_name；若以后 strings.xml 里补了
+  shortcut_new_task / shortcut_command 之类的键，把它们换掉即可。
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutId="new_agent_task"
+        android:shortcutLongLabel="@string/app_name"
+        android:shortcutShortLabel="@string/app_name">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="dshagent://agent/new"
+            android:targetClass="com.dsh.agent.ui.MainActivity"
+            android:targetPackage="com.dsh.agent" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_launcher_foreground"
+        android:shortcutId="command_shell"
+        android:shortcutLongLabel="@string/app_name"
+        android:shortcutShortLabel="@string/app_name">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="dshagent://command"
+            android:targetClass="com.dsh.agent.ui.MainActivity"
+            android:targetPackage="com.dsh.agent" />
+        <categories android:name="android.shortcut.conversation" />
+    </shortcut>
+
+</shortcuts>

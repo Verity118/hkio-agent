@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 时间线上的圆点 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/primary" />
+    <size
+        android:width="@dimen/step_dot"
+        android:height="@dimen/step_dot" />
+</shape>

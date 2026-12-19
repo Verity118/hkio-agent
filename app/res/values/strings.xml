@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- ================= 应用 ================= -->
+    <string name="app_name">Hkio Agent</string>
+    <string name="app_subtitle">会动手的 AI 智能体</string>
+    <string name="app_tagline">在手机上执行任务、运行命令、管理模型</string>
+
+    <!-- ================= 底部导航 ================= -->
+    <string name="nav_agent">智能体</string>
+    <string name="nav_command">命令</string>
+    <string name="nav_models">模型</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- ================= 通用动作 ================= -->
+    <string name="action_ok">确定</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">保存</string>
+    <string name="action_delete">删除</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_close">关闭</string>
+    <string name="action_back">返回</string>
+    <string name="action_retry">重试</string>
+    <string name="action_confirm">确认</string>
+    <string name="action_copy">复制</string>
+    <string name="action_copied">已复制</string>
+    <string name="action_clear">清空</string>
+    <string name="action_refresh">刷新</string>
+    <string name="action_more">更多</string>
+    <string name="action_send">发送</string>
+    <string name="action_stop">停止</string>
+    <string name="action_start">开始</string>
+    <string name="action_export">导出</string>
+    <string name="action_share">分享</string>
+    <string name="action_apply">应用</string>
+    <string name="action_reset">重置</string>
+
+    <!-- ================= 通用状态 ================= -->
+    <string name="state_loading">加载中…</string>
+    <string name="state_idle">空闲</string>
+    <string name="state_running">运行中</string>
+    <string name="state_ready">就绪</string>
+    <string name="state_busy">忙碌</string>
+    <string name="state_offline">未连接</string>
+    <string name="state_unknown">未知</string>
+    <string name="state_empty">暂无内容</string>
+    <string name="state_saved">已保存</string>
+    <string name="state_deleted">已删除</string>
+    <string name="state_done">已完成</string>
+    <string name="state_failed">失败</string>
+
+    <!-- ================= Agent 页 ================= -->
+    <string name="agent_title">智能体</string>
+    <string name="agent_subtitle">描述一个任务，Agent 会看屏幕、点按钮、输入文字，一步一步完成</string>
+    <string name="agent_task_label">任务</string>
+    <string name="agent_task_hint">例如：打开设置，把屏幕亮度调到一半</string>
+    <string name="agent_model_label">使用的模型</string>
+    <string name="agent_model_none">未选择模型</string>
+    <string name="agent_model_pick">选择模型</string>
+    <string name="agent_btn_start">开始运行</string>
+    <string name="agent_btn_stop">停止运行</string>
+    <string name="agent_running_hint">Agent 正在操作屏幕，请勿手动干预</string>
+    <string name="agent_step_title">执行步骤</string>
+    <string name="agent_step_none">还没有步骤。开始运行后会在这里看到每一步的思考与动作。</string>
+    <string name="agent_empty_title">准备就绪</string>
+    <string name="agent_empty_desc">写清目标，越具体越好：要打开哪个 App、点什么、输入什么。</string>
+    <string name="agent_screen_title">屏幕预览</string>
+    <string name="agent_screen_none">暂无截图</string>
+    <string name="agent_refresh_screen">刷新屏幕</string>
+    <string name="agent_need_model">请先到「模型」页添加并选择一个模型</string>
+    <string name="agent_need_task">请先输入任务</string>
+    <string name="agent_need_shizuku">需要先授予 Shizuku 权限才能操作屏幕</string>
+    <string name="agent_grant">去授权</string>
+    <string name="agent_finished">任务结束</string>
+    <string name="agent_stopped">已停止</string>
+    <string name="agent_max_steps_reached">已达到最大步数，任务未完成</string>
+    <string name="agent_thinking">思考中…</string>
+    <string name="agent_executing">执行中…</string>
+    <string name="agent_waiting">等待中…</string>
+    <string name="agent_step_label">第 %1$d 步</string>
+    <string name="agent_steps_count">共 %1$d 步</string>
+    <string name="agent_thought">思考</string>
+    <string name="agent_action">动作</string>
+    <string name="agent_result">结果</string>
+    <string name="agent_confirm_tap">执行前确认</string>
+    <string name="agent_confirm_tap_desc">每次点击前询问我（更安全，但更慢）</string>
+    <string name="agent_use_vision">使用截图理解界面</string>
+    <string name="agent_use_vision_desc">给多模态模型看截图，适合处理纯图形界面</string>
+    <string name="agent_max_steps">最大步数</string>
+    <string name="agent_step_delay">每步间隔</string>
+
+    <!-- ================= 命令页 ================= -->
+    <string name="command_title">命令</string>
+    <string name="command_subtitle">在 Shizuku 提供的 shell 里执行命令，输出可以交给 AI 分析</string>
+    <string name="command_input_hint">输入 shell 命令，例如 pm list packages | head</string>
+    <string name="command_btn_run">执行</string>
+    <string name="command_btn_cancel">取消</string>
+    <string name="command_output_title">输出</string>
+    <string name="command_output_empty">还没有输出</string>
+    <string name="command_review_title">AI 点评</string>
+    <string name="command_review_empty">执行命令后，可以让 AI 解释输出</string>
+    <string name="command_ask_hint">继续追问，例如：这条报错怎么解决？</string>
+    <string name="command_history">历史</string>
+    <string name="command_history_empty">还没有历史命令</string>
+    <string name="command_history_clear">清空历史</string>
+    <string name="command_running">命令执行中…</string>
+    <string name="command_exit_code">退出码 %1$d</string>
+    <string name="command_took">耗时 %1$s</string>
+    <string name="command_danger_title">危险命令</string>
+    <string name="command_danger_msg">这条命令可能修改或删除系统数据，确认要执行吗？</string>
+    <string name="command_need_shizuku">当前没有可用的 shell，请先在设置里连接 Shizuku</string>
+    <string name="command_explain">让 AI 解释</string>
+    <string name="command_truncated">输出过长，已截断到 %1$d 个字符</string>
+
+    <!-- ================= 模型页 ================= -->
+    <string name="models_title">模型</string>
+    <string name="models_subtitle">支持 OpenAI、Anthropic、Gemini、DeepSeek、OpenRouter 与本地 Ollama / LM Studio</string>
+    <string name="models_add">新增模型</string>
+    <string name="models_edit">编辑模型</string>
+    <string name="models_new">新建模型</string>
+    <string name="models_empty_title">还没有模型</string>
+    <string name="models_empty_desc">添加一个模型配置，填入 BaseURL、API Key 和模型 ID 就能用了。</string>
+    <string name="models_active">默认</string>
+    <string name="models_set_active">设为默认</string>
+    <string name="models_test">测试连接</string>
+    <string name="models_testing">正在测试连接…</string>
+    <string name="models_test_ok">连接成功</string>
+    <string name="models_test_fail">连接失败</string>
+    <string name="models_delete_confirm">确定删除模型「%1$s」吗？</string>
+    <string name="models_delete_title">删除模型</string>
+    <string name="models_name_hint">给它起个名字，例如 GPT-4o</string>
+    <string name="models_count">共 %1$d 个模型</string>
+
+    <!-- 表单字段 -->
+    <string name="field_name">名称</string>
+    <string name="field_provider">兼容形式</string>
+    <string name="field_base_url">BaseURL</string>
+    <string name="field_api_key">API Key</string>
+    <string name="field_model">模型 ID</string>
+    <string name="field_temperature">温度</string>
+    <string name="field_max_tokens">最大 Token</string>
+    <string name="field_system_prompt">系统提示词</string>
+    <string name="field_timeout">请求超时</string>
+    <string name="field_stream">流式输出</string>
+    <string name="field_extra_headers">额外请求头</string>
+    <string name="field_extra_body">额外请求体</string>
+    <string name="hint_api_key">只在本机加密保存，不会上传</string>
+    <string name="hint_model_id">例如 gpt-4o、claude-sonnet-4-5、gemini-2.0-flash</string>
+    <string name="hint_system_prompt">留空则使用默认人设</string>
+    <string name="hint_base_url">以 https:// 或 http:// 开头，通常以 /v1 结尾</string>
+    <string name="hint_local_no_key">本地服务一般不需要 API Key</string>
+    <string name="label_optional">可选</string>
+    <string name="label_required">必填</string>
+    <string name="error_need_name">请填写名称</string>
+    <string name="error_need_base_url">请填写 BaseURL</string>
+    <string name="error_need_model">请填写模型 ID</string>
+    <string name="error_need_api_key">请填写 API Key</string>
+
+    <!-- ================= 设置页 ================= -->
+    <string name="settings_title">设置</string>
+    <string name="settings_shizuku">屏幕操作权限</string>
+    <string name="settings_shizuku_desc">Agent 通过 Shizuku、Root 或本机 ADB 操作屏幕</string>
+    <string name="settings_shizuku_status">当前状态</string>
+    <string name="settings_shizuku_grant">申请授权</string>
+    <string name="settings_shizuku_refresh">重新检测</string>
+    <string name="settings_shizuku_none">未连接</string>
+    <string name="settings_shizuku_ok">已连接</string>
+    <string name="settings_shizuku_hint">需要先安装并启动 Shizuku，再回到这里授权。</string>
+    <string name="settings_theme">外观</string>
+    <string name="settings_theme_desc">浅色、深色或跟随系统</string>
+    <string name="settings_log">运行日志</string>
+    <string name="settings_log_desc">查看最近的运行记录，便于排查问题</string>
+    <string name="settings_log_export">导出日志</string>
+    <string name="settings_log_clear">清空日志</string>
+    <string name="settings_log_cleared">日志已清空</string>
+    <string name="settings_log_exported">日志已导出到 %1$s</string>
+    <string name="settings_log_empty">还没有日志</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_version">版本</string>
+    <string name="settings_version_value">1.0.0</string>
+    <string name="settings_build">构建</string>
+    <string name="settings_about_desc">Hkio Agent 是一个运行在手机上的 GUI 智能体：用大模型看屏幕、点按钮、跑命令。</string>
+    <string name="settings_about_note">所有配置与密钥只保存在本机。</string>
+    <string name="settings_clear_data">清除本机数据</string>
+    <string name="settings_clear_data_desc">删除模型配置、日志和缓存的截图</string>
+    <string name="settings_clear_data_confirm">这会删除本机所有模型配置和日志，确定继续吗？</string>
+    <string name="settings_permission">应用权限</string>
+    <string name="settings_permission_camera">相机</string>
+    <string name="settings_permission_storage">存储</string>
+    <string name="settings_permission_notification">通知</string>
+    <string name="settings_open_system">打开系统设置</string>
+
+    <!-- ================= 错误与提示 ================= -->
+    <string name="toast_copied">已复制到剪贴板</string>
+    <string name="toast_nothing_to_copy">没有可复制的内容</string>
+    <string name="toast_saved">已保存</string>
+    <string name="toast_network_error">网络连接失败，请检查网络或 BaseURL</string>
+    <string name="toast_timeout">请求超时</string>
+    <string name="toast_unauthorized">鉴权失败，请检查 API Key</string>
+    <string name="toast_rate_limited">请求太频繁，稍后再试</string>
+    <string name="toast_server_error">服务端返回错误</string>
+    <string name="toast_no_model">还没有可用的模型</string>
+    <string name="toast_no_permission">缺少权限，操作被拒绝</string>
+    <string name="toast_unsupported">当前环境不支持这个操作</string>
+
+    <string name="error_title">出错了</string>
+    <string name="error_generic">操作失败，请稍后重试</string>
+    <string name="error_network">网络异常</string>
+    <string name="error_parse">数据解析失败</string>
+    <string name="error_empty_input">内容不能为空</string>
+    <string name="error_json">返回内容不是有效的 JSON</string>
+    <string name="error_stream">流式响应中断</string>
+    <string name="error_cancelled">已取消</string>
+    <string name="error_unknown_provider">未知的兼容形式</string>
+    <string name="error_shizuku_not_running">Shizuku 未运行</string>
+    <string name="error_shizuku_denied">Shizuku 权限被拒绝</string>
+    <string name="error_no_shell">无法创建 shell</string>
+
+    <!-- ================= 角色与标签 ================= -->
+    <string name="role_user">我</string>
+    <string name="role_assistant">Agent</string>
+    <string name="role_system">系统</string>
+    <string name="role_tool">工具</string>
+    <string name="label_you">你</string>
+    <string name="label_ai">Hkio</string>
+    <string name="tag_reasoning">思考过程</string>
+    <string name="tag_tool_call">调用工具</string>
+    <string name="tag_tool_result">工具结果</string>
+    <string name="tag_error">错误</string>
+
+    <!-- ================= 图标无障碍描述 ================= -->
+    <string name="cd_agent">智能体</string>
+    <string name="cd_terminal">命令</string>
+    <string name="cd_model">模型</string>
+    <string name="cd_settings">设置</string>
+    <string name="cd_send">发送</string>
+    <string name="cd_stop">停止</string>
+    <string name="cd_play">开始</string>
+    <string name="cd_copy">复制</string>
+    <string name="cd_check">完成</string>
+    <string name="cd_warning">警告</string>
+    <string name="cd_cloud">云端</string>
+    <string name="cd_chevron">展开更多</string>
+</resources>

@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 模型列表条目：名称 + 副标题 + 激活标记，整行可点 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/row_model"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/space_s"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/ripple_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="@dimen/space_m"
+    android:baselineAligned="false">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_name"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/on_surface"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_desc"
+            style="@style/CaptionText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/on_surface_variant" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tv_active"
+        style="@style/CaptionText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_s"
+        android:layout_marginLeft="@dimen/space_s"
+        android:background="@drawable/bg_pill"
+        android:drawableStart="@drawable/ic_check"
+        android:drawablePadding="@dimen/space_xs"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/space_s"
+        android:paddingLeft="@dimen/space_s"
+        android:paddingEnd="@dimen/space_s"
+        android:paddingRight="@dimen/space_s"
+        android:paddingTop="@dimen/space_xs"
+        android:paddingBottom="@dimen/space_xs"
+        android:textColor="@color/primary"
+        android:visibility="gone" />
+
+    <ImageView
+        android:id="@+id/iv_chevron"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginStart="@dimen/space_xs"
+        android:layout_marginLeft="@dimen/space_xs"
+        android:src="@drawable/ic_chevron"
+        android:tint="@color/outline"
+        android:contentDescription="@string/app_name" />
+</LinearLayout>

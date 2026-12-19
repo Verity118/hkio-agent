@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 固定深色卡片（不跟随系统深浅色） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/surface_dark" />
+    <corners android:radius="@dimen/radius_lg" />
+    <stroke
+        android:width="@dimen/stroke"
+        android:color="@color/outline_dark" />
+</shape>

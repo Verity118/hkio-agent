@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Material 3 风格配色（无 androidx.material，纯自绘）。
+  规范：values/colors.xml 里的「无后缀」名字是浅色调色板；
+        values-night/colors.xml 会把同一批名字改写成深色值（跟随系统深色模式）。
+        「_dark」后缀的名字永远指向深色值，供 @style/Theme.DshAgent.Dark 与 *bg_*_dark* 使用。
+-->
+<resources>
+
+    <!-- ============ 主色 ============ -->
+    <color name="primary">#4F6BED</color>
+    <color name="primary_dark">#3B54C9</color>
+    <color name="on_primary">#FFFFFF</color>
+    <color name="primary_container">#E3E8FF</color>
+    <color name="on_primary_container">#12224F</color>
+
+    <!-- ============ 次色 ============ -->
+    <color name="secondary">#5A6B8C</color>
+    <color name="on_secondary">#FFFFFF</color>
+    <color name="secondary_container">#E7ECF6</color>
+    <color name="on_secondary_container">#23293A</color>
+
+    <!-- ============ 表面 / 背景 ============ -->
+    <color name="surface">#FFFFFF</color>
+    <color name="surface_variant">#F4F5F9</color>
+    <color name="surface_dim">#F7F8FC</color>
+    <color name="surface_elevated">#FFFFFF</color>
+
+    <!-- ============ 描边 / 分隔 ============ -->
+    <color name="outline">#D9DCE5</color>
+    <color name="outline_variant">#ECEEF3</color>
+
+    <!-- ============ 文字 ============ -->
+    <color name="on_surface">#1A1C22</color>
+    <color name="on_surface_variant">#5A5F6B</color>
+
+    <!-- ============ 语义色 ============ -->
+    <color name="success">#1F9D55</color>
+    <color name="warning">#D97706</color>
+    <color name="danger">#DC2626</color>
+    <color name="on_danger">#FFFFFF</color>
+    <color name="on_success">#FFFFFF</color>
+    <color name="on_warning">#FFFFFF</color>
+    <color name="success_container">#E4F6EC</color>
+    <color name="warning_container">#FDF0E1</color>
+    <color name="danger_container">#FBE7E7</color>
+
+    <!-- ============ 终端 / 代码 ============ -->
+    <color name="log_bg">#11131A</color>
+    <color name="log_fg">#D6DAE6</color>
+    <color name="code_fg">#7CE38B</color>
+
+    <!-- ============ 交互层 ============ -->
+    <color name="ripple">#1F4F6BED</color>
+    <color name="scrim">#66000000</color>
+    <color name="transparent">#00000000</color>
+    <color name="shadow">#14000000</color>
+
+    <!-- ================================================================
+         固定深色调色板（无论系统深浅色都保持深色）
+         供 Theme.DshAgent.Dark / bg_card_dark / bg_log_terminal 等使用
+         ================================================================ -->
+    <color name="primary_darkmode">#8FA2F5</color>
+    <color name="primary_dark_darkmode">#6F86E8</color>
+    <color name="on_primary_dark">#0B1020</color>
+    <color name="primary_container_dark">#22294A</color>
+    <color name="on_primary_container_dark">#DCE3FF</color>
+
+    <color name="secondary_dark">#A9B6D1</color>
+    <color name="on_secondary_dark">#10131C</color>
+    <color name="secondary_container_dark">#232838</color>
+    <color name="on_secondary_container_dark">#D6DCEA</color>
+
+    <color name="surface_dark">#15171E</color>
+    <color name="surface_variant_dark">#1C1F27</color>
+    <color name="surface_dim_dark">#121419</color>
+    <color name="surface_elevated_dark">#1A1D25</color>
+
+    <color name="outline_dark">#33374A</color>
+    <color name="outline_variant_dark">#272B38</color>
+
+    <color name="on_surface_dark">#E7E9F0</color>
+    <color name="on_surface_variant_dark">#A3A9B8</color>
+
+    <color name="success_dark">#4ADE80</color>
+    <color name="warning_dark">#FBBF24</color>
+    <color name="danger_dark">#F87171</color>
+    <color name="on_danger_dark">#1A0A0A</color>
+    <color name="success_container_dark">#16301F</color>
+    <color name="warning_container_dark">#33260F</color>
+    <color name="danger_container_dark">#35191B</color>
+
+    <color name="log_bg_dark">#0B0D12</color>
+    <color name="log_fg_dark">#D6DAE6</color>
+    <color name="code_fg_dark">#7CE38B</color>
+
+    <color name="ripple_dark">#33FFFFFF</color>
+</resources>

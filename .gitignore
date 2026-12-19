@@ -1,0 +1,15 @@
+# 构建产物
+build/
+*.apk
+*.idsig
+
+# 签名密钥（**绝对不要**提交到仓库）
+*.keystore
+*.jks
+keystore.properties
+
+# 本地环境
+.idea/
+.gradle/
+*.iml
+local.properties

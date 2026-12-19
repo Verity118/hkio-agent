@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.dsh.agent"
+    android:versionCode="3"
+    android:versionName="1.0.2">
+
+    <uses-sdk
+        android:minSdkVersion="26"
+        android:targetSdkVersion="34" />
+
+    <!-- ================= 权限 ================= -->
+
+    <!-- 网络：模型 API 调用（云端 + 局域网/本机 Ollama、LM Studio） -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- 悬浮窗（可选：运行状态悬浮条）。属于特殊权限，需跳系统设置页由用户手动开启 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- 通知：任务状态通知；Android 13+ 需运行时申请 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- 前台服务（长任务/Agent 运行时保活） -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <!-- 读取已安装应用列表：应用管理页 / launch_app 工具 / QUERY_ALL_PACKAGES 已覆盖 queries -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <!-- 电池优化白名单：避免长任务被系统冻结 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Shizuku 客户端权限（通常由 AAR 的 manifest 合并带入；手工 aapt2 构建不会合并，必须手写） -->
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+
+    <!--
+        说明（有意不声明）：
+        - android.permission.READ_CLIPBOARD 不存在，Android 剪贴板读取无独立权限，靠前台窗口取用；
+        - android.permission.READ_LOGS 为 system/signature 级，Shizuku 场景不需要，App 也不读 logcat；
+        - <queries> 不需要，已声明 QUERY_ALL_PACKAGES。
+    -->
+
+    <!-- ================= 应用 ================= -->
+
+    <application
+        android:name=".core.App"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.DshAgent"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="true"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true">
+
+        <!-- Shizuku v13 / 用户服务模式：Android 11+ 需要此标记才能拿到 SUPPORTED_V3 授权 -->
+        <meta-data
+            android:name="moe.shizuku.client.V3_SUPPORT"
+            android:value="true" />
+
+        <!-- ============ 主界面 ============ -->
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- 长按桌面图标快捷方式 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- ============ 模型编辑页 ============ -->
+        <activity
+            android:name=".ui.ModelEditActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- ============ Shizuku Provider（必须有，V3 授权通道） ============
+             authorities 直接写死 com.dsh.agent.shizuku：
+             aapt2 手工构建时不会替换 ${applicationId} 占位符。 -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="com.dsh.agent.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- 无 Service 声明：本版本不使用常驻前台服务，全部长任务走 App.io() -->
+
+    </application>
+
+</manifest>

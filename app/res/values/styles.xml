@@ -1,0 +1,508 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- ================================================================
+         主题
+         本项目没有 AndroidX / Material Components，只继承 framework 的
+         Theme.Material.Light.NoActionBar，再用自绘 drawable 做出 M3 观感。
+         ================================================================ -->
+
+    <style name="Theme.DshAgent" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- 系统栏 -->
+        <item name="android:statusBarColor">@color/surface_dim</item>
+        <item name="android:navigationBarColor">@color/surface_dim</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
+        <item name="android:windowBackground">@color/surface_dim</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+
+        <!-- 调色 -->
+        <item name="android:colorPrimary">@color/primary</item>
+        <item name="android:colorPrimaryDark">@color/primary_dark</item>
+        <item name="android:colorAccent">@color/primary</item>
+        <item name="android:colorControlNormal">@color/on_surface_variant</item>
+        <item name="android:colorControlActivated">@color/primary</item>
+        <item name="android:colorControlHighlight">@color/ripple</item>
+        <item name="android:colorEdgeEffect">@color/primary</item>
+
+        <!-- 文字 -->
+        <item name="android:textColorPrimary">@color/on_surface</item>
+        <item name="android:textColorSecondary">@color/on_surface_variant</item>
+        <item name="android:textColorTertiary">@color/on_surface_variant</item>
+        <item name="android:textColorHint">@color/on_surface_variant</item>
+        <item name="android:textColorPrimaryInverse">@color/on_primary</item>
+        <item name="android:textColorHighlight">@color/primary_container</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentTransitions">false</item>
+
+        <!-- 控件默认样式 -->
+        <item name="android:buttonStyle">@style/Widget.DshAgent.Button</item>
+        <item name="android:editTextStyle">@style/Widget.DshAgent.EditText</item>
+        <item name="android:listViewStyle">@style/Widget.DshAgent.ListView</item>
+        <item name="android:actionBarSize">@dimen/topbar_height</item>
+    </style>
+
+    <style name="Theme.DshAgent.Dark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:statusBarColor">@color/surface_dim_dark</item>
+        <item name="android:navigationBarColor">@color/surface_dim_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
+        <item name="android:windowBackground">@color/surface_dim_dark</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+
+        <item name="android:colorPrimary">@color/primary_darkmode</item>
+        <item name="android:colorPrimaryDark">@color/primary_dark_darkmode</item>
+        <item name="android:colorAccent">@color/primary_darkmode</item>
+        <item name="android:colorControlNormal">@color/on_surface_variant_dark</item>
+        <item name="android:colorControlActivated">@color/primary_darkmode</item>
+        <item name="android:colorControlHighlight">@color/ripple_dark</item>
+        <item name="android:colorEdgeEffect">@color/primary_darkmode</item>
+
+        <item name="android:textColorPrimary">@color/on_surface_dark</item>
+        <item name="android:textColorSecondary">@color/on_surface_variant_dark</item>
+        <item name="android:textColorTertiary">@color/on_surface_variant_dark</item>
+        <item name="android:textColorHint">@color/on_surface_variant_dark</item>
+        <item name="android:textColorPrimaryInverse">@color/on_primary_dark</item>
+        <item name="android:textColorHighlight">@color/primary_container_dark</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentTransitions">false</item>
+
+        <item name="android:buttonStyle">@style/Widget.DshAgent.Button</item>
+        <item name="android:editTextStyle">@style/Widget.DshAgent.EditText</item>
+        <item name="android:listViewStyle">@style/Widget.DshAgent.ListView</item>
+        <item name="android:actionBarSize">@dimen/topbar_height</item>
+    </style>
+
+    <!-- 全屏无系统栏的变体（可选，给沉浸式预览用） -->
+    <style name="Theme.DshAgent.Fullscreen" parent="@style/Theme.DshAgent">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+    <!-- ================================================================
+         卡片
+         ================================================================ -->
+
+    <style name="Card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:padding">@dimen/card_padding</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:elevation">@dimen/elevation_card</item>
+        <item name="android:clipToPadding">false</item>
+    </style>
+
+    <!-- 更高一层的卡片：浮起、无描边，用于主操作区 -->
+    <style name="CardElevated" parent="@style/Card">
+        <item name="android:background">@drawable/bg_card_elevated</item>
+        <item name="android:elevation">@dimen/elevation_raised</item>
+    </style>
+
+    <!-- 可点击卡片：外面套一层 ripple -->
+    <style name="CardClickable" parent="@style/Card">
+        <item name="android:background">@drawable/ripple_card</item>
+    </style>
+
+    <!-- ================================================================
+         文字
+         ================================================================ -->
+
+    <style name="SectionTitle">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textSize">@dimen/text_section</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="android:paddingTop">@dimen/space_4</item>
+        <item name="android:paddingBottom">@dimen/space_8</item>
+    </style>
+
+    <style name="BodyText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:lineSpacingExtra">@dimen/line_spacing</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textIsSelectable">true</item>
+    </style>
+
+    <style name="CaptionText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">@dimen/space_2</item>
+    </style>
+
+    <style name="LabelText" parent="@style/CaptionText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:textSize">@dimen/text_label</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:letterSpacing">0.02</item>
+        <item name="android:layout_marginBottom">@dimen/space_6</item>
+    </style>
+
+    <style name="MetricText">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:textSize">@dimen/text_metric</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="TitleText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textSize">@dimen/text_title</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- ================================================================
+         按钮
+         material 按钮：48dp 高，圆角 24dp，无全大写
+         ================================================================ -->
+
+    <style name="Button">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">@dimen/button_height</item>
+        <item name="android:minWidth">88dp</item>
+        <item name="android:paddingLeft">@dimen/space_20</item>
+        <item name="android:paddingRight">@dimen/space_20</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">@dimen/text_button</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+
+    <style name="ButtonPrimary" parent="@style/Button">
+        <item name="android:background">@drawable/bg_button_primary</item>
+        <item name="android:textColor">@color/on_primary</item>
+    </style>
+
+    <style name="ButtonOutlined" parent="@style/Button">
+        <item name="android:background">@drawable/bg_button_outlined</item>
+        <item name="android:textColor">@color/primary</item>
+    </style>
+
+    <style name="ButtonDanger" parent="@style/Button">
+        <item name="android:background">@drawable/bg_button_danger</item>
+        <item name="android:textColor">@color/on_danger</item>
+    </style>
+
+    <!-- 文字按钮（无底） -->
+    <style name="ButtonText" parent="@style/Button">
+        <item name="android:background">@drawable/bg_button_text</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingLeft">@dimen/space_12</item>
+        <item name="android:paddingRight">@dimen/space_12</item>
+    </style>
+
+    <!-- 小号胶囊按钮（标签、筛选） -->
+    <style name="ButtonChip">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">@dimen/chip_height</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">@dimen/space_12</item>
+        <item name="android:paddingRight">@dimen/space_12</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:background">@drawable/ripple_chip</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- ================================================================
+         输入
+         ================================================================ -->
+
+    <style name="Input">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/input_min_height</item>
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:paddingLeft">@dimen/space_14</item>
+        <item name="android:paddingRight">@dimen/space_14</item>
+        <item name="android:paddingTop">@dimen/space_12</item>
+        <item name="android:paddingBottom">@dimen/space_12</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textColorHint">@color/on_surface_variant</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:gravity">top|start</item>
+        <item name="android:textCursorDrawable">@null</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingExtra">@dimen/space_4</item>
+        <item name="android:importantForAutofill">noExcludeDescendants</item>
+        <item name="android:inputType">textMultiLine</item>
+    </style>
+
+    <!-- 单行输入 -->
+    <style name="InputSingle" parent="@style/Input">
+        <item name="android:inputType">text</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:minHeight">@dimen/input_height</item>
+    </style>
+
+    <!-- 代码 / 终端 -->
+    <style name="CodeText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_log_terminal</item>
+        <item name="android:padding">@dimen/space_12</item>
+        <item name="android:typeface">monospace</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">@dimen/text_code</item>
+        <item name="android:textColor">@color/log_fg</item>
+        <item name="android:lineSpacingExtra">@dimen/space_4</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textIsSelectable">true</item>
+        <item name="android:scrollbars">vertical</item>
+    </style>
+
+    <style name="CodeLine">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:typeface">monospace</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">@dimen/text_code</item>
+        <item name="android:textColor">@color/log_fg</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- ================================================================
+         聊天气泡
+         ================================================================ -->
+
+    <style name="BubbleUser">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxWidth">@dimen/bubble_max_width</item>
+        <item name="android:background">@drawable/bg_bubble_user</item>
+        <item name="android:paddingLeft">@dimen/space_14</item>
+        <item name="android:paddingRight">@dimen/space_14</item>
+        <item name="android:paddingTop">@dimen/space_10</item>
+        <item name="android:paddingBottom">@dimen/space_10</item>
+        <item name="android:textColor">@color/on_primary</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:lineSpacingExtra">@dimen/line_spacing</item>
+        <item name="android:textIsSelectable">true</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="BubbleAi">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:maxWidth">@dimen/bubble_max_width</item>
+        <item name="android:background">@drawable/bg_bubble_ai</item>
+        <item name="android:paddingLeft">@dimen/space_14</item>
+        <item name="android:paddingRight">@dimen/space_14</item>
+        <item name="android:paddingTop">@dimen/space_10</item>
+        <item name="android:paddingBottom">@dimen/space_10</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textSize">@dimen/text_body</item>
+        <item name="android:lineSpacingExtra">@dimen/line_spacing</item>
+        <item name="android:textIsSelectable">true</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <!-- ================================================================
+         列表行
+         ================================================================ -->
+
+    <style name="ListRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/touch_min</item>
+        <item name="android:background">@drawable/ripple_card</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingLeft">@dimen/card_padding</item>
+        <item name="android:paddingRight">@dimen/card_padding</item>
+        <item name="android:paddingTop">@dimen/space_12</item>
+        <item name="android:paddingBottom">@dimen/space_12</item>
+        <item name="android:layout_marginBottom">@dimen/card_gap</item>
+    </style>
+
+    <!-- 表格化的两列行（设置项） -->
+    <style name="SettingRow" parent="@style/ListRow">
+        <item name="android:background">@drawable/ripple_transparent</item>
+        <item name="android:layout_marginBottom">0dp</item>
+        <item name="android:paddingTop">@dimen/space_14</item>
+        <item name="android:paddingBottom">@dimen/space_14</item>
+    </style>
+
+    <!-- ================================================================
+         顶栏 / 底部导航
+         ================================================================ -->
+
+    <style name="TopBar">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/topbar_height</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingLeft">@dimen/space_16</item>
+        <item name="android:paddingRight">@dimen/space_8</item>
+        <item name="android:background">@color/surface</item>
+        <item name="android:elevation">@dimen/elevation_bar</item>
+    </style>
+
+    <style name="TopBarTitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">@dimen/text_title</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+    </style>
+
+    <style name="BottomNav">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/bottom_nav_height</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@color/surface</item>
+        <item name="android:elevation">@dimen/elevation_bar</item>
+    </style>
+
+    <style name="BottomNavItem">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/ripple_transparent</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <style name="BottomNavLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/space_2</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">@color/on_surface_variant</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="BottomNavLabelActive" parent="@style/BottomNavLabel">
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- ================================================================
+         小组件：药丸、分隔、图标
+         ================================================================ -->
+
+    <style name="Pill">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">@dimen/pill_height</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingLeft">@dimen/space_10</item>
+        <item name="android:paddingRight">@dimen/space_10</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/bg_pill</item>
+        <item name="android:textSize">@dimen/text_caption</item>
+        <item name="android:textColor">@color/on_primary_container</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="PillSuccess" parent="@style/Pill">
+        <item name="android:background">@drawable/bg_pill_success</item>
+        <item name="android:textColor">@color/success</item>
+    </style>
+
+    <style name="PillWarning" parent="@style/Pill">
+        <item name="android:background">@drawable/bg_pill_warning</item>
+        <item name="android:textColor">@color/warning</item>
+    </style>
+
+    <style name="PillDanger" parent="@style/Pill">
+        <item name="android:background">@drawable/bg_pill_danger</item>
+        <item name="android:textColor">@color/danger</item>
+    </style>
+
+    <style name="Divider">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/divider_height</item>
+        <item name="android:background">@drawable/bg_divider</item>
+    </style>
+
+    <style name="Icon">
+        <item name="android:layout_width">@dimen/icon_size</item>
+        <item name="android:layout_height">@dimen/icon_size</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <style name="IconButton">
+        <item name="android:layout_width">@dimen/touch_min</item>
+        <item name="android:layout_height">@dimen/touch_min</item>
+        <item name="android:padding">@dimen/space_12</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">@drawable/ripple_circle</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="ChatInputBar">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">bottom</item>
+        <item name="android:padding">@dimen/space_8</item>
+        <item name="android:background">@color/surface</item>
+        <item name="android:elevation">@dimen/elevation_bar</item>
+    </style>
+
+    <!-- ================================================================
+         控件默认样式（被 Theme 引用）
+         ================================================================ -->
+
+    <style name="Widget.DshAgent.Button" parent="@android:style/Widget.Material.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/primary</item>
+        <item name="android:background">@drawable/bg_button_text</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="Widget.DshAgent.EditText" parent="@android:style/Widget.Material.EditText">
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:textColor">@color/on_surface</item>
+        <item name="android:textColorHint">@color/on_surface_variant</item>
+        <item name="android:padding">@dimen/space_12</item>
+    </style>
+
+    <style name="Widget.DshAgent.ListView" parent="@android:style/Widget.Material.ListView">
+        <item name="android:divider">@null</item>
+        <item name="android:dividerHeight">0dp</item>
+        <item name="android:listSelector">@drawable/ripple_transparent</item>
+        <item name="android:scrollbars">vertical</item>
+        <item name="android:padding">@dimen/screen_padding</item>
+        <item name="android:clipToPadding">false</item>
+    </style>
+</resources>

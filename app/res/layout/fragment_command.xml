@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 命令页：命令输入 + 危险提示 + 终端输出 + AI 点评 + 提问行 + 工具行 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/surface"
+    android:paddingStart="@dimen/space_m"
+    android:paddingLeft="@dimen/space_m"
+    android:paddingEnd="@dimen/space_m"
+    android:paddingRight="@dimen/space_m"
+    android:paddingTop="@dimen/space_m"
+    android:paddingBottom="@dimen/space_s">
+
+    <!-- 命令输入 -->
+    <EditText
+        android:id="@+id/et_cmd"
+        style="@style/Input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_input"
+        android:fontFamily="monospace"
+        android:typeface="monospace"
+        android:gravity="top|start"
+        android:inputType="textMultiLine|textNoSuggestions"
+        android:minLines="2"
+        android:maxLines="5"
+        android:padding="@dimen/space_m"
+        android:textSize="14sp"
+        android:textColor="@color/code_fg"
+        android:textColorHint="@color/on_surface_variant"
+        android:importantForAutofill="no" />
+
+    <!-- 执行按钮 + 危险横幅 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_s"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+
+        <Button
+            android:id="@+id/btn_exec"
+            style="@style/ButtonPrimary"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:drawableStart="@drawable/ic_play"
+            android:drawablePadding="@dimen/space_s"
+            android:minWidth="120dp"
+            android:gravity="center" />
+
+        <!-- 危险命令提示条，默认隐藏 -->
+        <TextView
+            android:id="@+id/tv_risk"
+            style="@style/CaptionText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/space_s"
+            android:layout_marginLeft="@dimen/space_s"
+            android:background="@drawable/bg_pill"
+            android:drawableStart="@drawable/ic_warning"
+            android:drawablePadding="@dimen/space_xs"
+            android:gravity="center_vertical"
+            android:paddingStart="@dimen/space_s"
+            android:paddingLeft="@dimen/space_s"
+            android:paddingEnd="@dimen/space_s"
+            android:paddingRight="@dimen/space_s"
+            android:paddingTop="@dimen/space_xs"
+            android:paddingBottom="@dimen/space_xs"
+            android:textColor="@color/danger"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 终端输出 -->
+    <TextView
+        android:id="@+id/tv_output_title"
+        style="@style/SectionTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_m"
+        android:layout_marginBottom="@dimen/space_s"
+        android:textColor="@color/on_surface" />
+
+    <ScrollView
+        android:id="@+id/sv_output"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="3"
+        android:background="@drawable/bg_log_terminal"
+        android:fillViewport="true"
+        android:padding="@dimen/space_s"
+        android:scrollbars="vertical">
+
+        <TextView
+            android:id="@+id/tv_output"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:typeface="monospace"
+            android:lineSpacingExtra="2dp"
+            android:textColor="@color/log_fg"
+            android:textIsSelectable="true"
+            android:textSize="12sp" />
+    </ScrollView>
+
+    <!-- AI 点评区 -->
+    <TextView
+        android:id="@+id/tv_review_title"
+        style="@style/SectionTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_m"
+        android:layout_marginBottom="@dimen/space_xs"
+        android:textColor="@color/on_surface" />
+
+    <ScrollView
+        android:id="@+id/sv_review"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="2"
+        android:fillViewport="true"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:id="@+id/list_review"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <!-- 提问输入行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_s"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+
+        <EditText
+            android:id="@+id/et_ask"
+            style="@style/Input"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_input"
+            android:inputType="text|textCapSentences"
+            android:maxLines="1"
+            android:paddingStart="@dimen/space_m"
+            android:paddingLeft="@dimen/space_m"
+            android:paddingEnd="@dimen/space_m"
+            android:paddingRight="@dimen/space_m"
+            android:textSize="@dimen/text_body"
+            android:textColor="@color/on_surface"
+            android:textColorHint="@color/on_surface_variant"
+            android:importantForAutofill="no" />
+
+        <ImageButton
+            android:id="@+id/btn_ask"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="@dimen/space_s"
+            android:layout_marginLeft="@dimen/space_s"
+            android:background="@drawable/bg_button_primary"
+            android:contentDescription="@string/app_name"
+            android:padding="12dp"
+            android:src="@drawable/ic_send"
+            android:tint="@color/on_primary" />
+    </LinearLayout>
+
+    <!-- 工具行 -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_s"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+            <Button
+                android:id="@+id/btn_clear"
+                style="@style/ButtonOutlined"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:drawableStart="@drawable/ic_check"
+                android:drawablePadding="@dimen/space_xs"
+                android:gravity="center"
+                android:paddingStart="@dimen/space_m"
+                android:paddingLeft="@dimen/space_m"
+                android:paddingEnd="@dimen/space_m"
+                android:paddingRight="@dimen/space_m" />
+
+            <Button
+                android:id="@+id/btn_copy"
+                style="@style/ButtonOutlined"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="@dimen/space_s"
+                android:layout_marginLeft="@dimen/space_s"
+                android:drawableStart="@drawable/ic_copy"
+                android:drawablePadding="@dimen/space_xs"
+                android:gravity="center"
+                android:paddingStart="@dimen/space_m"
+                android:paddingLeft="@dimen/space_m"
+                android:paddingEnd="@dimen/space_m"
+                android:paddingRight="@dimen/space_m" />
+
+            <Button
+                android:id="@+id/btn_stop_cmd"
+                style="@style/ButtonDanger"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginStart="@dimen/space_s"
+                android:layout_marginLeft="@dimen/space_s"
+                android:drawableStart="@drawable/ic_stop"
+                android:drawablePadding="@dimen/space_xs"
+                android:gravity="center"
+                android:paddingStart="@dimen/space_m"
+                android:paddingLeft="@dimen/space_m"
+                android:paddingEnd="@dimen/space_m"
+                android:paddingRight="@dimen/space_m" />
+        </LinearLayout>
+    </HorizontalScrollView>
+</LinearLayout>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 未选中芯片：透明底 + 淡描边 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/transparent" />
+    <corners android:radius="@dimen/radius_pill" />
+    <stroke
+        android:width="@dimen/stroke"
+        android:color="@color/outline" />
+</shape>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      「兼容形式」下拉。顺序必须与 com.dsh.agent.llm.Provider 的枚举顺序一致：
+      OPENAI_CHAT, OPENAI_COMPATIBLE_CHAT, OPENAI_RESPONSES, ANTHROPIC_MESSAGES,
+      GEMINI_GENERATE_CONTENT, DEEPSEEK_CHAT, OPENROUTER, OLLAMA, LMSTUDIO, CUSTOM_BASE_URL
+    -->
+    <string-array name="provider_labels">
+        <item>OpenAI Chat Completions</item>
+        <item>OpenAI 兼容网关</item>
+        <item>OpenAI Responses</item>
+        <item>Anthropic Messages</item>
+        <item>Google Gemini</item>
+        <item>DeepSeek</item>
+        <item>OpenRouter</item>
+        <item>Ollama（本地）</item>
+        <item>LM Studio（本地）</item>
+        <item>自定义 BaseURL</item>
+    </string-array>
+
+    <!-- 与 provider_labels 一一对应的枚举值（存 SharedPreferences 用，不要翻译） -->
+    <string-array name="provider_values">
+        <item>OPENAI_CHAT</item>
+        <item>OPENAI_COMPATIBLE_CHAT</item>
+        <item>OPENAI_RESPONSES</item>
+        <item>ANTHROPIC_MESSAGES</item>
+        <item>GEMINI_GENERATE_CONTENT</item>
+        <item>DEEPSEEK_CHAT</item>
+        <item>OPENROUTER</item>
+        <item>OLLAMA</item>
+        <item>LMSTUDIO</item>
+        <item>CUSTOM_BASE_URL</item>
+    </string-array>
+
+    <!-- 与 provider_labels 一一对应的 BaseURL 提示 -->
+    <string-array name="provider_base_url_hints">
+        <item>https://api.openai.com/v1</item>
+        <item>https://your-gateway.example.com/v1</item>
+        <item>https://api.openai.com/v1</item>
+        <item>https://api.anthropic.com/v1</item>
+        <item>https://generativelanguage.googleapis.com/v1beta</item>
+        <item>https://api.deepseek.com/v1</item>
+        <item>https://openrouter.ai/api/v1</item>
+        <item>http://127.0.0.1:11434/v1</item>
+        <item>http://127.0.0.1:1234/v1</item>
+        <item>https://</item>
+    </string-array>
+
+    <!-- Agent 最大步数 -->
+    <string-array name="max_steps_labels">
+        <item>5 步</item>
+        <item>10 步</item>
+        <item>15 步</item>
+        <item>25 步</item>
+        <item>40 步</item>
+        <item>80 步</item>
+    </string-array>
+    <integer-array name="max_steps_values">
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>25</item>
+        <item>40</item>
+        <item>80</item>
+    </integer-array>
+
+    <!-- 外观模式（App 内选择，Java 侧按位置读取：0 跟随系统 / 1 浅色 / 2 深色） -->
+    <string-array name="theme_mode_labels">
+        <item>跟随系统</item>
+        <item>浅色</item>
+        <item>深色</item>
+    </string-array>
+
+    <!-- 请求超时 -->
+    <string-array name="timeout_labels">
+        <item>30 秒</item>
+        <item>60 秒</item>
+        <item>120 秒</item>
+        <item>300 秒</item>
+    </string-array>
+    <integer-array name="timeout_values">
+        <item>30</item>
+        <item>60</item>
+        <item>120</item>
+        <item>300</item>
+    </integer-array>
+
+    <!-- 屏幕操作授权方式 -->
+    <string-array name="shizuku_mode_labels">
+        <item>未连接</item>
+        <item>Shizuku</item>
+        <item>Root</item>
+        <item>本机 ADB</item>
+    </string-array>
+</resources>

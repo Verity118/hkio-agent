@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 底部导航：顶部一条细描边，其余透明 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/surface" />
+        </shape>
+    </item>
+    <item
+        android:gravity="top"
+        android:height="@dimen/divider_height">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/outline_variant" />
+        </shape>
+    </item>
+</layer-list>

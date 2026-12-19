@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 主界面：MaterialToolbar（primary 背景，白色标题）+ 容器 + 底部 4 个自定义 tab -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/surface"
+    android:fitsSystemWindows="true">
+
+    <android.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?android:attr/actionBarSize"
+        android:background="@color/primary"
+        android:title="@string/app_name"
+        android:titleTextColor="@color/on_primary"
+        android:subtitleTextColor="@color/on_primary"
+        android:elevation="4dp"
+        android:contentInsetStart="16dp"
+        android:paddingEnd="@dimen/space_s"
+        android:paddingRight="@dimen/space_s" />
+
+    <!-- 页面容器：由 MainActivity 动态填充 Fragment / View -->
+    <FrameLayout
+        android:id="@+id/container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/surface" />
+
+    <!-- 底部导航 -->
+    <LinearLayout
+        android:id="@+id/nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@color/surface_variant"
+        android:baselineAligned="false"
+        android:elevation="8dp"
+        android:paddingTop="@dimen/space_xs"
+        android:paddingBottom="@dimen/space_xs">
+
+        <!-- Agent -->
+        <LinearLayout
+            android:id="@+id/nav_agent"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/app_name"
+            android:paddingTop="@dimen/space_s"
+            android:paddingBottom="@dimen/space_s">
+
+            <ImageView
+                android:id="@+id/nav_agent_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_agent"
+                android:tint="@color/on_surface_variant"
+                android:contentDescription="@string/app_name" />
+
+            <TextView
+                android:id="@+id/nav_agent_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="11sp"
+                android:textColor="@color/on_surface_variant"
+                android:gravity="center"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- 命令 -->
+        <LinearLayout
+            android:id="@+id/nav_cmd"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/app_name"
+            android:paddingTop="@dimen/space_s"
+            android:paddingBottom="@dimen/space_s">
+
+            <ImageView
+                android:id="@+id/nav_cmd_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_terminal"
+                android:tint="@color/on_surface_variant"
+                android:contentDescription="@string/app_name" />
+
+            <TextView
+                android:id="@+id/nav_cmd_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="11sp"
+                android:textColor="@color/on_surface_variant"
+                android:gravity="center"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- 模型 -->
+        <LinearLayout
+            android:id="@+id/nav_models"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/app_name"
+            android:paddingTop="@dimen/space_s"
+            android:paddingBottom="@dimen/space_s">
+
+            <ImageView
+                android:id="@+id/nav_models_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_model"
+                android:tint="@color/on_surface_variant"
+                android:contentDescription="@string/app_name" />
+
+            <TextView
+                android:id="@+id/nav_models_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="11sp"
+                android:textColor="@color/on_surface_variant"
+                android:gravity="center"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!-- 设置 -->
+        <LinearLayout
+            android:id="@+id/nav_settings"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/app_name"
+            android:paddingTop="@dimen/space_s"
+            android:paddingBottom="@dimen/space_s">
+
+            <ImageView
+                android:id="@+id/nav_settings_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_settings"
+                android:tint="@color/on_surface_variant"
+                android:contentDescription="@string/app_name" />
+
+            <TextView
+                android:id="@+id/nav_settings_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textSize="11sp"
+                android:textColor="@color/on_surface_variant"
+                android:gravity="center"
+                android:singleLine="true" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

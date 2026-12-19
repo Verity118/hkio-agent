@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# 静态自检：不安装到设备，只检查 APK 结构是否可安装
+set -uo pipefail
+export JAVA_HOME="${JAVA_HOME:-/root/jdk}"
+export PATH="$JAVA_HOME/bin:$PATH"
+APK="${1:-$(ls -t "$(dirname "$0")"/HkioAgent-*.apk 2>/dev/null | head -1)}"
+BT="${ANDROID_SDK:-/root/android-sdk}/build-tools/34.0.0"
+AAPT2="${AAPT2:-$(command -v aapt2 || true)}"
+
+fail=0
+ok()   { echo "  ✅ $1"; }
+bad()  { echo "  ❌ $1"; fail=$((fail+1)); }
+warn() { echo "  ⚠️  $1"; }
+
+echo "== 检查 $APK =="
+[ -f "$APK" ] || { echo "APK 不存在"; exit 1; }
+
+# 1. 结构
+python3 - "$APK" <<'PY'
+import sys, zipfile
+apk = sys.argv[1]
+z = zipfile.ZipFile(apk)
+n = z.namelist()
+need = ["AndroidManifest.xml", "resources.arsc", "classes.dex"]
+miss = [x for x in need if x not in n]
+print(("  ❌ 缺少: " + ", ".join(miss)) if miss else "  ✅ 核心文件齐全 (manifest/arsc/dex)")
+bad_ = z.testzip()
+print("  ❌ 压缩包损坏: " + str(bad_)) if bad_ else print("  ✅ 压缩包完整")
+dex = [x for x in n if x.endswith(".dex")]
+print("  ✅ dex 数量: %d" % len(dex))
+PY
+
+# 2. 清单
+echo "== 清单 =="
+BADGING="$($AAPT2 dump badging "$APK" 2>/dev/null)"
+echo "$BADGING" | grep -q "package: name='com.dsh.agent'" && ok "包名 com.dsh.agent" || bad "包名不对"
+echo "$BADGING" | grep -q "sdkVersion:'26'" && ok "minSdk 26" || warn "minSdk 与预期不同"
+echo "$BADGING" | grep -q "launchable-activity: name='com.dsh.agent.ui.MainActivity'" && ok "启动 Activity 存在" || bad "没有可启动的 Activity"
+echo "$BADGING" | grep -q "android.permission.INTERNET" && ok "INTERNET 权限" || bad "缺少 INTERNET"
+echo "$BADGING" | grep -q "moe.shizuku.manager.permission.API_V23" && ok "Shizuku 权限声明" || bad "缺少 Shizuku 权限"
+
+# 3. 签名
+echo "== 签名 =="
+VER="$(java -jar "$BT/lib/apksigner.jar" verify -v --min-sdk-version 21 --print-certs "$APK" 2>&1)"
+echo "$VER" | grep -q "v1 scheme (JAR signing): true" && ok "v1 签名" || bad "v1 签名缺失"
+echo "$VER" | grep -q "v2 scheme (APK Signature Scheme v2): true" && ok "v2 签名" || bad "v2 签名缺失"
+echo "$VER" | grep -q "v3 scheme (APK Signature Scheme v3): true" && ok "v3 签名" || bad "v3 签名缺失"
+echo "$VER" | grep -q "Signer #1 certificate DN: CN=Hkio" && ok "签名名 Hkio" || warn "签名 DN 不是 Hkio"
+
+# 4. 组件完整性：manifest 里引用的类是否真的在 dex 里
+echo "== 组件类 =="
+for cls in com.dsh.agent.core.App com.dsh.agent.ui.MainActivity com.dsh.agent.ui.ModelEditActivity; do
+  path="$(echo "$cls" | tr '.' '/').class"
+  if python3 - "$APK" "$cls" <<'PY'
+import sys, zipfile, re
+apk, cls = sys.argv[1], sys.argv[2]
+z = zipfile.ZipFile(apk)
+data = b"".join(z.read(n) for n in z.namelist() if n.endswith(".dex"))
+sys.exit(0 if cls.replace(".", "/").encode() in data else 1)
+PY
+  then ok "$cls"; else bad "$cls 不在 dex 中"; fi
+done
+
+echo ""
+if [ "$fail" -eq 0 ]; then echo "全部通过 ✅"; else echo "有 $fail 项未通过 ❌"; fi
+exit "$fail"
