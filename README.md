@@ -3,7 +3,7 @@
 一个借助 Shizuku 提权的 Android AI Agent 应用：配置自己的模型 API，让模型通过 GUI 自动化完成手机上的各种操作；同时附带命令助手和一个本地多协议模型网关。
 
 - 包名：`com.dsh.agent`
-- 版本：1.0.4（versionCode 5）
+- 版本：1.0.6（versionCode 7）
 - minSdk 26 / targetSdk 34
 - 纯 Java，**无 Gradle、无 AndroidX、无第三方库**（Shizuku API 除外）
 - 应用内选择签名 **Hkio**，APK 使用 v1 + v2 + v3 三档签名

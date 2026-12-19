@@ -202,6 +202,7 @@ public class SettingsFragment extends Fragment {
             EventBus.unregister(statusListener);
             statusListener = null;
         }
+        if (connectionCard != null) connectionCard.dismiss();
         super.onPause();
     }
 
@@ -209,6 +210,7 @@ public class SettingsFragment extends Fragment {
     public void onDestroyView() {
         statusSeq++;
         dismissDialog();
+        if (connectionCard != null) connectionCard.dismiss();
         tvShizukuStatus = null;
         tvMode = null;
         tvAbout = null;

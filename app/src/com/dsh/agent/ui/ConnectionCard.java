@@ -22,7 +22,7 @@ import com.dsh.agent.core.Util;
 /**
  * 设置页里的「连接服务器」卡片：
  * <ul>
- *   <li>连接我的码空间（GitHub Codespaces）——在码空间里自动安装 DSH，确认后打开它的 WebUI；</li>
+ *   <li>连接我的码空间（GitHub Codespaces）——码空间由 devcontainer 安装并启动 DSH，确认后打开它的 WebUI；</li>
  *   <li>连接公共 DSH——同样的三重警告，提示可能看到别人的对话记录、存储有限，确认后打开 WebUI。</li>
  * </ul>
  * 两个地址都可在卡片里修改（默认值见 {@link ConnectionConfig}）。
@@ -32,6 +32,22 @@ public final class ConnectionCard {
     private static final String TAG = "ConnectionCard";
 
     private final Context ctx;
+    /** 当前正在显示的对话框；由 SettingsFragment 在离开页面时调用 {@link #dismiss()}。 */
+    private AlertDialog currentDialog;
+
+    /** 关闭当前对话框（Fragment 销毁/切页时调用，避免 WindowLeaked）。 */
+    public void dismiss() {
+        try {
+            if (currentDialog != null) currentDialog.dismiss();
+        } catch (Throwable ignored) {}
+        currentDialog = null;
+    }
+
+    private AlertDialog show(AlertDialog d) {
+        currentDialog = d;
+        d.show();
+        return d;
+    }
 
     public ConnectionCard(Context ctx) {
         this.ctx = ctx;
@@ -57,7 +73,7 @@ public final class ConnectionCard {
 
         TextView desc = new TextView(ctx);
         desc.setText("连接前会先弹出三重警告。服务器是你自己的 GitHub Codespaces，"
-                + "里面的 DSH 会由码空间配置自动安装，确认后打开它的 WebUI；"
+                + "里面的 DSH 由码空间的 devcontainer 安装并启动，确认后打开它的 WebUI；"
                 + "公共 DSH 是共享实例，可能看到别人的对话记录。");
         desc.setTextSize(12);
         desc.setTextColor(0xFF5A5F6B);
@@ -171,7 +187,7 @@ public final class ConnectionCard {
     /** 三重警告：依次弹三个对话框，前两个只是「警告」，第三个是「确认连接」。 */
     private void tripleWarn(String t1, String m1, String t2, String m2,
                             String t3, String m3, final Runnable onConfirm) {
-        new AlertDialog.Builder(ctx)
+        show(new AlertDialog.Builder(ctx)
                 .setTitle("⚠ 警告 1/3：" + t1)
                 .setMessage(m1)
                 .setNegativeButton("取消", null)
@@ -180,12 +196,12 @@ public final class ConnectionCard {
                         warn2(t2, m2, t3, m3, onConfirm);
                     }
                 })
-                .show();
+                .create());
     }
 
     private void warn2(final String t2, final String m2, final String t3, final String m3,
                        final Runnable onConfirm) {
-        new AlertDialog.Builder(ctx)
+        show(new AlertDialog.Builder(ctx)
                 .setTitle("⚠ 警告 2/3：" + t2)
                 .setMessage(m2)
                 .setNegativeButton("取消", null)
@@ -194,11 +210,11 @@ public final class ConnectionCard {
                         confirm3(t3, m3, onConfirm);
                     }
                 })
-                .show();
+                .create());
     }
 
     private void confirm3(String t3, String m3, final Runnable onConfirm) {
-        new AlertDialog.Builder(ctx)
+        show(new AlertDialog.Builder(ctx)
                 .setTitle("⚠ 最后确认 3/3：" + t3)
                 .setMessage(m3)
                 .setNegativeButton("取消", null)
@@ -212,7 +228,7 @@ public final class ConnectionCard {
                         }
                     }
                 })
-                .show();
+                .create());
     }
 
     private void editUrls() {
@@ -239,7 +255,7 @@ public final class ConnectionCard {
         et2.setText(ConnectionConfig.publicDshUrl());
         box.addView(et2);
 
-        new AlertDialog.Builder(ctx)
+        show(new AlertDialog.Builder(ctx)
                 .setTitle("连接地址")
                 .setView(box)
                 .setNegativeButton("取消", null)
@@ -250,7 +266,7 @@ public final class ConnectionCard {
                         Util.toast("已保存");
                     }
                 })
-                .show();
+                .create());
     }
 
     private void openUrl(String url) {
