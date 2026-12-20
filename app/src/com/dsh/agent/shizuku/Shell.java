@@ -216,6 +216,20 @@ public final class Shell {
     }
 
     /**
+     * 异步流式执行，并传入环境变量数组（每项形如 {@code KEY=value}）。
+     * 环境变量不会写进命令日志，避免令牌泄露到导出的日志里。
+     */
+    public static void execAsync(final String cmd, final String[] env, int timeoutSec, final Cb cb) {
+        final int timeout = normalizeTimeout(timeoutSec);
+        submitIo(new Runnable() {
+            @Override
+            public void run() {
+                execute(cmd, env, timeout, cb, 0);
+            }
+        });
+    }
+
+    /**
      * 以指定 uid 执行。uid=0 需要 Root；uid=2000（shell）走正常三级回退；
      * 其他 uid 需要 Root 链式 su 切换。没有 Root 时如实返回失败，不冒充成功。
      */
@@ -292,6 +306,20 @@ public final class Shell {
         return RUNNING.size();
     }
 
+    /** 终止由某个 Cb 发起的异步命令（找不到就什么也不做）。 */
+    public static boolean cancel(Cb cb) {
+        if (cb == null) return false;
+        int n = 0;
+        for (Run run : RUNNING) {
+            if (run != null && run.pump != null && run.pump.belongsTo(cb)) {
+                run.cancel();
+                n++;
+            }
+        }
+        if (n > 0) Log.d(TAG, "cancel：终止 " + n + " 个命令");
+        return n > 0;
+    }
+
     /** 终止当前全部命令。 */
     public static void cancelAll() {
         int n = 0;
@@ -311,6 +339,10 @@ public final class Shell {
     }
 
     private static Result execute(String cmd, int timeoutSec, Cb cb, int onlyBackend) {
+        return execute(cmd, null, timeoutSec, cb, onlyBackend);
+    }
+
+    private static Result execute(String cmd, String[] env, int timeoutSec, Cb cb, int onlyBackend) {
         final String command = cmd == null ? "" : cmd.trim();
         final int timeout = normalizeTimeout(timeoutSec);
         if (command.length() == 0) {
@@ -326,7 +358,7 @@ public final class Shell {
         }
         Result result;
         try {
-            result = runWithFallback(command, timeout, pump, onlyBackend);
+            result = runWithFallback(command, env, timeout, pump, onlyBackend);
         } catch (Throwable t) {
             Log.e(TAG, "执行异常: " + preview(command), t);
             result = new Result(CODE_NO_BACKEND, "", "Shell 内部错误：" + shortMsg(t));
@@ -336,7 +368,7 @@ public final class Shell {
         return result;
     }
 
-    private static Result runWithFallback(String command, int timeout, LinePump pump, int onlyBackend) {
+    private static Result runWithFallback(String command, String[] env, int timeout, LinePump pump, int onlyBackend) {
         List<Integer> order = onlyBackend != 0
                 ? Collections.singletonList(Integer.valueOf(onlyBackend))
                 : backendOrder();
@@ -348,7 +380,7 @@ public final class Shell {
 
             Proc proc;
             try {
-                proc = spawn(backend, command);
+                proc = spawn(backend, command, env);
             } catch (Throwable t) {
                 noteBackendFailure(backend, t);
                 last = new Result(CODE_NO_BACKEND, "",
@@ -358,8 +390,10 @@ public final class Shell {
 
             Run run = new Run(backend, command, timeout);
             run.proc = proc;
+            run.pump = pump;
             RUNNING.add(run);
-            Log.d(TAG, "执行[" + backendLabel(backend) + "] " + preview(command));
+            Log.d(TAG, "执行[" + backendLabel(backend) + "] "
+                    + (env != null && env.length > 0 ? "(带环境变量) " : "") + preview(command));
             Result r;
             try {
                 r = collect(run, pump);
@@ -451,29 +485,29 @@ public final class Shell {
 
     // ------------------------------------------------------------------ 后端启动
 
-    private static Proc spawn(int backend, String command) throws Exception {
+    private static Proc spawn(int backend, String command, String[] env) throws Exception {
         long now = System.currentTimeMillis();
         if (backend == B_SHIZUKU) {
             if (now < shizukuBlockedUntil) throw new IOException("Shizuku 暂不可用（冷却中）");
             if (!Gateway.isAlive()) throw new IOException("Shizuku 服务未连接");
-            Object remote = Gateway.newProcess(new String[] { SH, "-c", command }, null, "/");
+            Object remote = Gateway.newProcess(new String[] { SH, "-c", command }, env, "/");
             if (remote == null) throw new IOException("ShizukuGateway.newProcess 返回 null");
             return Gateway.wrap(remote);
         }
         if (backend == B_ROOT) {
             if (now < rootBlockedUntil) throw new IOException("Root 暂不可用（此前被拒绝）");
-            return spawnRoot(command);
+            return spawnRoot(command, env);
         }
-        return spawnDirect(command);
+        return spawnDirect(command, env);
     }
 
-    private static Proc spawnRoot(String command) throws IOException {
+    private static Proc spawnRoot(String command, String[] env) throws IOException {
         IOException last = null;
         String[] suBins = new String[] { "su", "/system/bin/su", "/system/xbin/su", "/sbin/su" };
         for (int i = 0; i < suBins.length; i++) {
             try {
                 Process p = Runtime.getRuntime().exec(
-                        new String[] { suBins[i], "-c", command }, null, new File("/"));
+                        new String[] { suBins[i], "-c", command }, env, new File("/"));
                 return new JavaProc(p);
             } catch (IOException e) {
                 last = e;
@@ -484,9 +518,9 @@ public final class Shell {
         throw last != null ? last : new IOException("su 不可用");
     }
 
-    private static Proc spawnDirect(String command) throws IOException {
+    private static Proc spawnDirect(String command, String[] env) throws IOException {
         Process p = Runtime.getRuntime().exec(
-                new String[] { SH, "-c", command }, null, new File("/"));
+                new String[] { SH, "-c", command }, env, new File("/"));
         return new JavaProc(p);
     }
 
@@ -730,6 +764,10 @@ public final class Shell {
 
         LinePump(Cb cb) {
             this.cb = cb;
+        }
+
+        boolean belongsTo(Cb other) {
+            return cb != null && cb == other;
         }
 
         void start() {

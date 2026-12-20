@@ -13,6 +13,8 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import com.dsh.agent.R;
@@ -20,12 +22,13 @@ import com.dsh.agent.core.Log;
 import com.dsh.agent.core.Util;
 
 /**
- * 设置页里的「连接服务器」卡片：
+ * 设置页里的「连接公共 DSH」卡片：
  * <ul>
- *   <li>连接我的码空间（GitHub Codespaces）——码空间由 devcontainer 安装并启动 DSH，确认后打开它的 WebUI；</li>
- *   <li>连接公共 DSH——同样的三重警告，提示可能看到别人的对话记录、存储有限，确认后打开 WebUI。</li>
+ *   <li>「连接公共 DSH」按钮：三重警告后，App 通过 {@code gh codespace ssh} 在码空间里运行
+ *       {@link EngineLauncher} 的启动脚本——DSH 已在运行就直接进入，没运行就启动引擎，
+ *       实时显示输出，成功拿到 WebUI 地址后打开；</li>
+ *   <li>「连接设置」：修改公共 DSH 地址（自动推导码空间名称）或直接填写码空间名称。</li>
  * </ul>
- * 两个地址都可在卡片里修改（默认值见 {@link ConnectionConfig}）。
  */
 public final class ConnectionCard {
 
@@ -35,12 +38,30 @@ public final class ConnectionCard {
     /** 当前正在显示的对话框；由 SettingsFragment 在离开页面时调用 {@link #dismiss()}。 */
     private AlertDialog currentDialog;
 
+    /** 是否正在启动引擎（防止重复点击/重复执行远端脚本）。 */
+    private boolean engineRunning = false;
+    /** 正在运行的启动任务句柄（离开页面时可取消）。 */
+    private EngineLauncher.Handle engineHandle = null;
+    /** 启动序号：取消/重新启动后旧回调直接丢弃。 */
+    private int engineAttempt = 0;
+
     /** 关闭当前对话框（Fragment 销毁/切页时调用，避免 WindowLeaked）。 */
     public void dismiss() {
+        cancelEngine();
         try {
             if (currentDialog != null) currentDialog.dismiss();
         } catch (Throwable ignored) {}
         currentDialog = null;
+    }
+
+    private void cancelEngine() {
+        engineAttempt++;
+        EngineLauncher.Handle h = engineHandle;
+        engineHandle = null;
+        engineRunning = false;
+        if (h != null) {
+            try { h.cancel(); } catch (Throwable ignored) {}
+        }
     }
 
     private AlertDialog show(AlertDialog d) {
@@ -65,34 +86,20 @@ public final class ConnectionCard {
         card.setLayoutParams(lp);
 
         TextView title = new TextView(ctx);
-        title.setText("连接服务器");
+        title.setText("连接公共 DSH");
         title.setTextSize(16);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         title.setTextColor(0xFF1A1C22);
         card.addView(title);
 
         TextView desc = new TextView(ctx);
-        desc.setText("连接前会先弹出三重警告。服务器是你自己的 GitHub Codespaces，"
-                + "里面的 DSH 由码空间的 devcontainer 安装并启动，确认后打开它的 WebUI；"
+        desc.setText("连接前会先弹出三重警告。确认后 App 会通过 gh codespace ssh 在码空间里运行启动脚本："
+                + "DSH 已在运行就直接进入，没运行就启动引擎，并把输出显示出来，再打开它的 WebUI。"
                 + "公共 DSH 是共享实例，可能看到别人的对话记录。");
         desc.setTextSize(12);
         desc.setTextColor(0xFF5A5F6B);
         desc.setPadding(0, Util.dp(6), 0, Util.dp(10));
         card.addView(desc);
-
-        // 码空间按钮
-        Button btnCodespace = new Button(ctx);
-        btnCodespace.setText("连接我的码空间（DSH WebUI）");
-        btnCodespace.setTextSize(13);
-        btnCodespace.setBackgroundResource(R.drawable.bg_button_primary);
-        btnCodespace.setTextColor(Color.WHITE);
-        btnCodespace.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                connectCodespace();
-            }
-        });
-        card.addView(btnCodespace, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         // 公共 DSH 按钮
         Button btnPublic = new Button(ctx);
@@ -120,7 +127,7 @@ public final class ConnectionCard {
         lbl.setTextColor(0xFF1A1C22);
         row.addView(lbl);
         Button btnEdit = new Button(ctx);
-        btnEdit.setText("修改 WebUI 地址");
+        btnEdit.setText("连接设置");
         btnEdit.setTextSize(12);
         btnEdit.setBackgroundResource(R.drawable.bg_button_outlined);
         btnEdit.setOnClickListener(new View.OnClickListener() {
@@ -136,38 +143,15 @@ public final class ConnectionCard {
         return card;
     }
 
-    private void connectCodespace() {
-        String url = ConnectionConfig.codespaceUrl();
-        if (url == null || url.trim().isEmpty()) {
-            Util.toast("请先在设置里填写码空间地址");
-            editUrls();
-            return;
-        }
-        // 三重警告：逐一确认
-        tripleWarn(
-                "存储空间有限",
-                "你的码空间的存储空间很少（通常只有几 GB）。在码空间里下载、构建、保存文件都可能把空间用满，"
-                        + "空间满后服务会无法启动或数据丢失。",
-                "GitHub 访问很慢",
-                "GitHub 的服务器在境外，国内直接访问常常很慢、连接不稳定，打开 CodeSpace 和下载文件可能需要等很久，"
-                        + "甚至连接失败。",
-                "确认连接码空间？",
-                "点击「继续连接」后将用浏览器打开码空间里的 DSH WebUI（" + shorten(url) + "）。"
-                        + "首次打开前请确认码空间已启动，DSH 可能还在安装中（通常需要一两分钟）。",
-                new Runnable() {
-                    public void run() {
-                        openUrl(ConnectionConfig.codespaceUrl());
-                    }
-                });
-    }
-
     private void connectPublicDsh() {
-        String url = ConnectionConfig.publicDshUrl();
-        if (url == null || url.trim().isEmpty()) {
-            Util.toast("还没有公共 DSH 地址，请先修改地址");
+        String cs = ConnectionConfig.resolvePublicCodespaceName();
+        if (cs == null || cs.trim().isEmpty()) {
+            Util.toast("请先在「连接设置」里填写公共 DSH 地址（或码空间名称）");
             editUrls();
             return;
         }
+        final String codespace = cs.trim();
+        final String fallback = ConnectionConfig.publicDshUrl();
         tripleWarn(
                 "可能有别人的对话记录",
                 "公共 DSH 是共享实例，其他人也在使用。里面可能包含别人的对话记录、文件和工作区，"
@@ -176,12 +160,159 @@ public final class ConnectionCard {
                 "公共 DSH 所在的服务器存储空间有限（共享资源），上传大文件或保存太多对话可能导致空间用满、"
                         + "服务不可用。",
                 "确认连接公共 DSH？",
-                "点击「继续连接」后将用浏览器打开公共 DSH 的 WebUI（" + shorten(url) + "）。",
+                "点击「继续连接」后，App 会用 gh codespace ssh 在码空间（" + codespace
+                        + "）里运行启动脚本并显示输出：DSH 已在运行就直接返回 WebUI 地址；没运行就启动引擎，"
+                        + "等它就绪后再打开 WebUI。需要本机 shell 里有 gh 和 ssh。",
                 new Runnable() {
                     public void run() {
-                        openUrl(ConnectionConfig.publicDshUrl());
+                        startEngine("公共 DSH 引擎", codespace, fallback);
                     }
                 });
+    }
+
+    /**
+     * 启动（或复用）码空间里的 DSH 引擎：弹出一个深色输出对话框，实时显示 gh codespace ssh 的
+     * 全部输出；成功拿到 DSH_URL 后用浏览器打开；失败留在对话框里展示原因。
+     */
+    private void startEngine(final String label, final String codespace, final String fallbackUrl) {
+        if (engineRunning) {
+            Util.toast("引擎正在启动，请稍候…");
+            return;
+        }
+
+        final StringBuilder log = new StringBuilder();
+        final TextView output = new TextView(ctx);
+        output.setTextSize(11);
+        output.setTypeface(Typeface.MONOSPACE);
+        output.setTextColor(0xFFE7E9F0);
+        output.setBackgroundResource(R.drawable.bg_log_terminal);
+        int op = Util.dp(10);
+        output.setPadding(op, op, op, op);
+        output.setTextIsSelectable(true);
+
+        final ScrollView scroll = new ScrollView(ctx);
+        scroll.addView(output);
+        LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, Util.dp(220));
+        scrollLp.topMargin = Util.dp(10);
+
+        final ProgressBar progress = new ProgressBar(ctx);
+        progress.setIndeterminate(true);
+
+        final TextView status = new TextView(ctx);
+        status.setTextSize(12);
+        status.setTextColor(0xFFE7E9F0);
+        status.setText("正在连接码空间…");
+
+        LinearLayout box = new LinearLayout(ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(Util.dp(16), Util.dp(12), Util.dp(16), Util.dp(8));
+        box.addView(status);
+        box.addView(progress);
+        box.addView(scroll, scrollLp);
+
+        final AlertDialog dlg = new AlertDialog.Builder(ctx)
+                .setTitle(label)
+                .setView(box)
+                .setCancelable(false)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("仍然打开网页", null)
+                .create();
+
+        // 自定义监听：需要控制「取消是否 dismiss」「仍然打开网页前先取消启动」
+        dlg.setOnShowListener(new DialogInterface.OnShowListener() {
+            public void onShow(DialogInterface di) {
+                Button cancel = dlg.getButton(AlertDialog.BUTTON_NEGATIVE);
+                if (cancel != null) {
+                    cancel.setOnClickListener(new View.OnClickListener() {
+                        public void onClick(View v) {
+                            cancelEngine();
+                            try { dlg.dismiss(); } catch (Throwable ignored) {}
+                        }
+                    });
+                }
+                Button open = dlg.getButton(AlertDialog.BUTTON_POSITIVE);
+                if (open != null) {
+                    open.setEnabled(fallbackUrl != null && !fallbackUrl.trim().isEmpty());
+                    open.setOnClickListener(new View.OnClickListener() {
+                        public void onClick(View v) {
+                            String url = fallbackUrl == null ? "" : fallbackUrl.trim();
+                            cancelEngine();
+                            try { dlg.dismiss(); } catch (Throwable ignored) {}
+                            if (url.length() > 0) openUrl(url);
+                        }
+                    });
+                }
+            }
+        });
+
+        final int attempt = ++engineAttempt;
+        final Runnable appendLine = new Runnable() {
+            public void run() {
+                output.setText(log.toString());
+                try {
+                    scroll.post(new Runnable() {
+                        public void run() { scroll.fullScroll(View.FOCUS_DOWN); }
+                    });
+                } catch (Throwable ignored) {}
+            }
+        };
+
+        show(dlg);
+        engineRunning = true;
+        try {
+            engineHandle = EngineLauncher.start(ctx, codespace, new EngineLauncher.Cb() {
+                public void onLine(String line) {
+                    if (line == null || attempt != engineAttempt) return;
+                    if (log.length() > 60 * 1024) {
+                        log.setLength(0);
+                        log.append("…（输出过长，前面已省略）…\n");
+                    }
+                    log.append(line).append('\n');
+                    status.setText("正在启动/检查引擎…（可继续查看输出）");
+                    Util.ui(new Runnable() {
+                        public void run() { appendLine.run(); }
+                    });
+                }
+
+                public void onDone(EngineLauncher.Out out) {
+                    if (attempt != engineAttempt) return;
+                    engineRunning = false;
+                    engineHandle = null;
+                    try { progress.setVisibility(View.GONE); } catch (Throwable ignored) {}
+                    if (out == null) {
+                        status.setText("启动失败：没有结果");
+                        return;
+                    }
+                    if (log.length() == 0 && out.text != null && out.text.length() > 0) {
+                        // 有些失败路径没有逐行输出，至少把完整结果贴出来
+                        log.append(out.text);
+                        appendLine.run();
+                    }
+                    if (out.url != null && out.url.length() > 0) {
+                        status.setText(out.alreadyRunning
+                                ? "引擎已在运行，正在打开 WebUI…"
+                                : "引擎已启动，正在打开 WebUI…");
+                        try { dlg.dismiss(); } catch (Throwable ignored) {}
+                        openUrl(out.url);
+                        return;
+                    }
+                    if (out.alreadyRunning) {
+                        status.setText("DSH 已在运行，但脚本没有返回登录地址。可以点「仍然打开网页」，"
+                                + "或点「连接设置」更新地址后重试。");
+                    } else {
+                        status.setText("启动失败（退出码 " + out.code + "）。可查看上面的输出，"
+                                + "或点「仍然打开网页」。");
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            Log.e(TAG, "启动引擎失败", t);
+            engineRunning = false;
+            engineHandle = null;
+            progress.setVisibility(View.GONE);
+            status.setText("启动失败：" + t.getMessage());
+        }
     }
 
     /** 三重警告：依次弹三个对话框，前两个只是「警告」，第三个是「确认连接」。 */
@@ -237,40 +368,41 @@ public final class ConnectionCard {
         int pad = Util.dp(16);
         box.setPadding(pad, pad, pad, pad);
         TextView lbl1 = new TextView(ctx);
-        lbl1.setText("码空间 DSH WebUI 地址");
+        lbl1.setText("公共 DSH WebUI 地址");
         lbl1.setTextSize(12);
         lbl1.setTextColor(0xFFE7E9F0);
         box.addView(lbl1);
         final EditText et1 = new EditText(ctx);
         et1.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-        et1.setText(ConnectionConfig.codespaceUrl());
+        et1.setHint("https://<码空间>-3080.app.github.dev/?token=…");
+        et1.setText(ConnectionConfig.publicDshUrl());
         et1.setTextColor(0xFFE7E9F0);
         et1.setHintTextColor(0xFFA3A9B8);
         et1.setBackgroundResource(R.drawable.bg_input_dark);
         box.addView(et1);
         TextView lbl2 = new TextView(ctx);
-        lbl2.setText("公共 DSH WebUI 地址");
+        lbl2.setText("码空间名称（可选，留空则从地址推导）");
         lbl2.setTextSize(12);
         lbl2.setTextColor(0xFFE7E9F0);
         lbl2.setPadding(0, Util.dp(10), 0, 0);
         box.addView(lbl2);
         final EditText et2 = new EditText(ctx);
-        et2.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
-        et2.setHint("https://…");
-        et2.setText(ConnectionConfig.publicDshUrl());
+        et2.setInputType(InputType.TYPE_CLASS_TEXT);
+        et2.setHint("stunning-space-…");
+        et2.setText(ConnectionConfig.codespaceName());
         et2.setTextColor(0xFFE7E9F0);
         et2.setHintTextColor(0xFFA3A9B8);
         et2.setBackgroundResource(R.drawable.bg_input_dark);
         box.addView(et2);
 
         show(new AlertDialog.Builder(ctx)
-                .setTitle("连接地址")
+                .setTitle("公共 DSH 连接设置")
                 .setView(box)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("保存", new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
-                        ConnectionConfig.setCodespaceUrl(et1.getText().toString().trim());
-                        ConnectionConfig.setPublicDshUrl(et2.getText().toString().trim());
+                        ConnectionConfig.setPublicDshUrl(et1.getText().toString().trim());
+                        ConnectionConfig.setCodespaceName(et2.getText().toString().trim());
                         Util.toast("已保存");
                     }
                 })
@@ -287,11 +419,5 @@ public final class ConnectionCard {
             Log.e(TAG, "打开地址失败", t);
             Util.toast("无法打开浏览器：" + t.getMessage());
         }
-    }
-
-    private static String shorten(String s) {
-        if (s == null) return "";
-        s = s.trim();
-        return s.length() > 48 ? s.substring(0, 45) + "…" : s;
     }
 }

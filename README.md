@@ -3,7 +3,7 @@
 一个借助 Shizuku 提权的 Android AI Agent 应用：配置自己的模型 API，让模型通过 GUI 自动化完成手机上的各种操作；同时附带命令助手和一个本地多协议模型网关。
 
 - 包名：`com.dsh.agent`
-- 版本：1.0.7（versionCode 8）
+- 版本：1.0.8（versionCode 9）
 - minSdk 26 / targetSdk 34
 - 纯 Java，**无 Gradle、无 AndroidX、无第三方库**（Shizuku API 除外）
 - 应用内选择签名 **Hkio**，APK 使用 v1 + v2 + v3 三档签名
@@ -26,16 +26,42 @@
 - 截图/无障碍限制：锁屏、权限弹窗、支付银行类应用、部分游戏禁止截屏，此时 Agent 只能拿到 uiautomator 结构。
 
 
-## 连接服务器（码空间 DSH WebUI）
+## 连接公共 DSH
 
-设置页有「连接服务器」卡片，两个按钮，点击后都要先通过**三重警告**才会打开：
+设置页的「连接公共 DSH」卡片只有一个入口 **「连接公共 DSH（WebUI）」**；点击后先通过**三重警告**：
 
-1. **连接我的码空间（DSH WebUI）**：打开用户 GitHub Codespaces 里 DSH 的 WebUI。
-   - 警告 1：码空间存储空间有限；警告 2：GitHub 在国内访问很慢；警告 3：最终确认。
-   - 默认 WebUI：`https://stunning-space-meme-gxx7x57pj6q5fvxw5-3080.app.github.dev/?token=...`（端口 3080 的转发地址，`token` 是 DSH 的登录令牌，会自动换成 cookie；DSH 重启后 token 会变，需要在卡片里更新地址）。
-2. **连接公共 DSH（WebUI）**：同样三重警告（里面可能有别人的对话记录；服务器存储空间有限），确认后打开 WebUI。
+1. **可能有别人的对话记录**：公共 DSH 是共享实例，里面可能包含别人的对话记录、文件和工作区；看到的内容不一定属于你，请勿删除或修改别人的东西。
+2. **服务器存储空间有限**：共享资源，上传大文件或保存太多对话可能把空间用满、导致服务不可用。
+3. **最终确认**：点「继续连接」后，App 会用本机 shell 执行 `gh codespace ssh` 在码空间里运行启动脚本并显示输出；需要本机 shell 里有 `gh` 和 `ssh`。
 
-两个地址都可在卡片里「修改 WebUI 地址」修改并保存在本机。
+确认后 App 用本机 shell 执行：
+
+```bash
+gh codespace ssh -c <码空间> -- bash -lc "echo <base64> | base64 -d | bash"
+```
+
+启动脚本在码空间里运行：
+
+- 先检查 `http://127.0.0.1:3080/`，返回 `200/302/303/401` 就认为 DSH 已在运行：优先从当前日志（`/tmp/dsh-web.log`）取最新的带 `token` 地址，没有则用上次保存在 `~/.dsh-web-url` 的地址；校验通过后输出 `DSH_ALREADY_RUNNING` 和 `DSH_URL=`，**不重启**，App 直接打开 WebUI。地址无效时才会重启 DSH 获取新地址。
+- 没在运行：确认 `dsh` 已安装后，后台启动
+  `dsh --profile web --host 127.0.0.1 --port 3080 --no-open --public-url https://<码空间>-3080.app.github.dev --trusted-host <码空间>-3080.app.github.dev`，
+  轮询日志（最多约 2 分钟）拿到带 token 的地址并校验可访问，保存到 `~/.dsh-web-url`，输出 `DSH_STARTED` 和 `DSH_URL=`。
+- 启动失败输出 `DSH_START_FAILED` 和日志尾部；码空间里没有 `dsh` 时输出 `DSH_NOT_INSTALLED`。
+
+App 用深色输出对话框实时显示命令输出。成功后自动打开脚本返回的最新 `DSH_URL`（App 不会自己拼地址）。失败时留在对话框展示退出码和输出，可点「取消」或「仍然打开网页」（打开 App 里已保存的公共 DSH 地址）。启动期间不能重复点击；离开设置页或取消会终止命令，旧回调会被丢弃。
+
+### 依赖与权限
+
+- 执行命令的本机 shell 里要有 `gh` 和 `ssh`：App 会搜索系统 `PATH`、`/data/local/tmp` 和 Termux 的 bin 目录；找不到会明确报 `GH_NOT_FOUND` / `SSH_NOT_FOUND`。
+- `gh` 需要访问 Codespaces 的权限：优先使用「设置 → 更新 → GitHub 令牌」里配置的第一个令牌（作为 `GH_TOKEN` 传给 `gh`），该令牌要有 `codespace` 权限。
+- 没有配置令牌时不传 `GH_TOKEN`，由 `gh` 使用自己的登录状态（`gh auth login`）；同样需要有 codespace 权限。
+
+### 配置项
+
+卡片里的「连接设置」打开「公共 DSH 连接设置」弹窗，两项保存在本机：
+
+- **公共 DSH WebUI 地址**：例如 `https://<码空间>-3080.app.github.dev/?token=...`；`token` 是 DSH 的登录令牌（会自动换成 cookie，DSH 重启后 token 会变）。也可以粘贴最新地址。
+- **码空间名称（可选，留空则从地址推导）**：留给 `gh codespace ssh -c` 使用；留空时从地址主机名推导（`https://<名称>-3080.app.github.dev` → `<名称>`）。
 
 ### 码空间里怎么装 DSH
 
@@ -45,7 +71,16 @@
 - `postStartCommand`：`dsh --profile web --host 127.0.0.1 --port 3080 --no-open`（DSH 不接受 `0.0.0.0` 通配绑定，必须绑具体地址，这里绑 `127.0.0.1` 以便端口转发）
 - 转发端口 `3080`（`forwardPorts`）
 
-安装完成后，把码空间 Ports 面板里 3080 的转发地址（`https://<codespace>-3080.app.github.dev`）和 DSH 启动时打印的 `?token=` 一起填进 App 的「码空间 WebUI 地址」。
+码空间里没有 `dsh` 时启动脚本会报 `DSH_NOT_INSTALLED`，在码空间终端执行 `npm install -g @deepseek-ai/dsh` 即可。也可以在码空间 Ports 面板拿到 3080 的转发地址和 `?token=` 后填入「公共 DSH WebUI 地址」。
+
+### 常见失败排查
+
+- `GH_NOT_FOUND`：本机 shell（Shizuku / Root / 普通权限的 Android 环境，不是 Ubuntu）里找不到 `gh`。把可用的 `gh` 放到系统 `PATH`、`/data/local/tmp` 或 Termux bin 目录之一，或确认 Shizuku / Root 已开启。
+- `SSH_NOT_FOUND`：本机 shell 里找不到 `ssh`；`gh codespace ssh` 需要 ssh 客户端。
+- `DSH_NOT_INSTALLED`：码空间里没有安装 `dsh`，在码空间终端执行 `npm install -g @deepseek-ai/dsh`。
+- 令牌 / 登录问题：检查「设置 → 更新 → GitHub 令牌」里第一个令牌是否有 `codespace` 权限，或在 `gh auth login` 已登录后重试；同时确认码空间名称是否正确。
+- `DSH_START_FAILED`：对话框里有 DSH 日志尾部，常见原因是 3080 端口占用、启动报错或码空间存储空间满；排查后可点「仍然打开网页」用已保存地址。
+- 取消 / 超时：取消、离开设置页会终止命令并丢弃旧回调，重新点「连接公共 DSH」即可；脚本轮询地址最多约 2 分钟，整个命令约 7 分钟超时，超时或连接慢时先确认 GitHub 网络可达再重试。
 
 ## 本地网关
 

@@ -67,8 +67,8 @@ echo "==> 链接资源 (aapt2 link)"
   --auto-add-overlay \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 8 \
-  --version-name "1.0.7"
+  --version-code 9 \
+  --version-name "1.0.8"
 
 echo "==> 编译 Java (javac)"
 find "$SRC" "$GEN" -name '*.java' > "$BUILD/sources.txt"
@@ -125,7 +125,7 @@ echo "==> 对齐 (zipalign)"
 "$ZIPALIGN" -f -p 4 unsigned.apk aligned.apk
 
 echo "==> 签名 Hkio (v1 + v2 + v3)"
-OUT="$ROOT/HkioAgent-${MODE}-1.0.7.apk"
+OUT="$ROOT/HkioAgent-${MODE}-1.0.8.apk"
 java -jar "$BT/lib/apksigner.jar" sign \
   --ks "$KEYSTORE" --ks-key-alias "$KS_ALIAS" \
   --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
