@@ -101,12 +101,12 @@ public final class EngineLauncher {
                 + "  echo \"DSH_URL=$URL\"\n"
                 + "  echo '[engine] 引擎已就绪。'\n"
                 + "  echo '----- DSH 输出 -----'\n"
-                + "  tail -n 20 \"$LOG\"\n"
+                + "  tail -n 20 \"$LOG\" | sed -E 's/token=[A-Za-z0-9_-]+/token=***/g'\n"
                 + "  exit 0\n"
                 + "fi\n"
                 + "echo DSH_START_FAILED\n"
                 + "echo '----- DSH 输出 -----'\n"
-                + "tail -n 40 \"$LOG\" 2>/dev/null || true\n"
+                + "tail -n 40 \"$LOG\" 2>/dev/null | sed -E 's/token=[A-Za-z0-9_-]+/token=***/g' || true\n"
                 + "exit 1\n";
     }
 
@@ -130,6 +130,20 @@ public final class EngineLauncher {
         }
         String inner = "bash -lc \"echo " + b64 + " | base64 -d | bash\"";
         return "gh codespace ssh -c " + singleQuote(codespace) + " -- " + singleQuote(inner);
+    }
+
+    /** 一次启动任务：内部可能重试一次，取消时终止当前尝试。 */
+    private static final class Job implements Handle {
+        volatile Shell.Cb current;
+        volatile boolean cancelled;
+
+        public void cancel() {
+            cancelled = true;
+            Shell.Cb c = current;
+            if (c != null) {
+                try { Shell.cancel(c); } catch (Throwable ignored) {}
+            }
+        }
     }
 
     /**
@@ -213,18 +227,45 @@ public final class EngineLauncher {
 
         if (cb != null) cb.onLine("[engine] 通过 gh codespace ssh 连接码空间 " + cs + " …");
 
+        final Job job = new Job();
+        runAttempt(cmd, env, token, cb, job, 0);
+        return job;
+    }
+
+    /** 判断 gh/SSH 连接阶段的临时错误（可重试一次）。 */
+    private static boolean isTransient(String text) {
+        if (text == null) return false;
+        return text.contains("context deadline exceeded")
+                || text.contains("error connecting to internal server")
+                || text.contains("failed to create port forwarder")
+                || text.contains("i/o timeout")
+                || text.contains("connection reset by peer")
+                || text.contains("TLS handshake timeout");
+    }
+
+    private static void runAttempt(final String cmd, final String[] env, final String token,
+                                   final Cb cb, final Job job, final int attempt) {
         final Shell.Cb shellCb = new Shell.Cb() {
             public void onLine(String line, boolean isErr) {
-                if (cb == null) return;
+                if (job.cancelled || cb == null) return;
                 String text = line == null ? "" : line.trim();
                 if (text.length() == 0) return;
                 cb.onLine(maskSecrets(text, token));
             }
 
             public void onDone(Shell.Result r) {
+                if (job.cancelled) return;
                 String raw = r == null ? "" : r.all();
                 if (raw == null) raw = "";
                 String text = maskSecrets(raw, token);
+
+                // gh codespace ssh 偶发超时/中断：自动重试一次（远端脚本是幂等的）。
+                if (attempt == 0 && r != null && r.code != 0 && isTransient(text)) {
+                    if (cb != null) cb.onLine("[engine] gh codespace ssh 连接中断，正在重试一次…");
+                    runAttempt(cmd, env, token, cb, job, 1);
+                    return;
+                }
+
                 String url = null;
                 int at = text.indexOf("DSH_URL=");
                 if (at >= 0) {
@@ -245,9 +286,12 @@ public final class EngineLauncher {
                     extra = "\n\n本机 shell 里找不到 ssh 命令；gh codespace ssh 需要 ssh 客户端。";
                 } else if (text.contains("DSH_NOT_INSTALLED")) {
                     extra = "\n\n码空间里没有安装 dsh：在码空间终端执行 npm install -g @deepseek-ai/dsh。";
+                } else if (isTransient(text)) {
+                    extra = "\n\n连接码空间超时或中断（gh codespace ssh），已自动重试一次仍失败；请再点一次「连接公共 DSH」重试。";
                 }
                 if (code != 0 && !text.contains("DSH_START_FAILED") && !text.contains("DSH_NOT_INSTALLED")
-                        && !text.contains("GH_NOT_FOUND") && !text.contains("SSH_NOT_FOUND")) {
+                        && !text.contains("GH_NOT_FOUND") && !text.contains("SSH_NOT_FOUND")
+                        && !isTransient(text)) {
                     extra = extra + "\n\n可检查：GitHub 令牌是否有 codespace 权限；gh 是否已登录（gh auth login）；"
                             + "码空间名称是否正确。";
                 }
@@ -255,22 +299,17 @@ public final class EngineLauncher {
                 done(cb, new Out(running, url, text, code));
             }
         };
+        job.current = shellCb;
+        if (job.cancelled) {
+            try { Shell.cancel(shellCb); } catch (Throwable ignored) {}
+            return;
+        }
         try {
             Shell.execAsync(cmd, env, 420, shellCb);
         } catch (Throwable t) {
             Log.e(TAG, "启动引擎失败", t);
             done(cb, new Out(false, null, "启动失败：" + t.getMessage(), Shell.CODE_NO_BACKEND));
-            return NOOP;
         }
-        return new Handle() {
-            public void cancel() {
-                try {
-                    Shell.cancel(shellCb);
-                } catch (Throwable t) {
-                    Log.e(TAG, "取消启动失败", t);
-                }
-            }
-        };
     }
 
     /** 候选 PATH：系统目录 + Termux 常见目录（App 自身的 Shell 通常只有系统 PATH）。 */
