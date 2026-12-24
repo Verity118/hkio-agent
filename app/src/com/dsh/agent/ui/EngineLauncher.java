@@ -19,9 +19,11 @@ import java.util.List;
  * 没运行就启动 DSH 并等待地址。过程中逐行回调输出，成功后由调用方打开返回的
  * {@link Out#url}。</p>
  *
- * <p>注意：这要求本机 shell（Shizuku / Root / 普通权限）里能找到 {@code gh} 和 {@code ssh}。
- * App 自身运行在 Android 侧；如果设备上只有 Termux 里的 gh，需要把它的 bin 目录放进 PATH
- * （见 {@link #start} 里的候选路径）。找不到时会把明确原因显示在输出里，不会假装成功。</p>
+ * <p>App 内置了 Android 可执行的 gh / ssh 运行时（{@link BundledTools}）：放在 APK 的
+ * {@code lib/arm64-v8a/} 里，安装后由系统解压到 nativeLibraryDir，首次连接时在应用私有目录
+ * 建命令链接。{@code gh} 内部调用 {@code ssh}/{@code ssh-keygen} 也从内置运行时查找。
+ * 运行时以 App 自身权限执行（{@link Shell#execAsyncDirect}），不依赖 Termux、Shizuku、Root
+ * 或 /data/local。内置运行时缺失时会把明确原因显示在输出里，不会假装成功。</p>
  */
 public final class EngineLauncher {
 
@@ -162,7 +164,7 @@ public final class EngineLauncher {
             return NOOP;
         }
 
-        // gh 的凭据：优先用更新设置里的第一个 GitHub 令牌；没有就留空，让本机 gh 用自己登录的账号。
+        // gh 的凭据：优先用更新设置里的第一个 GitHub 令牌；没有就留空，让内置 gh 用自己保存的登录状态。
         String token0 = "";
         try {
             List<String> tokens = UpdateConfig.tokens();
@@ -175,62 +177,100 @@ public final class EngineLauncher {
         }
         final String token = token0;
 
-        // gh 需要可写的 $HOME 来保存 .ssh/自动生成的密钥，以及一个包含 gh 的 PATH。
-        String home = "";
-        try {
-            home = new File(ctx.getFilesDir(), "gh-home").getAbsolutePath();
-            File ssh = new File(home, ".ssh");
-            if (!ssh.exists()) ssh.mkdirs();
-            try {
-                ssh.setReadable(true, true);
-                ssh.setWritable(true, true);
-                ssh.setExecutable(true, true);
-            } catch (Throwable ignored) {}
-        } catch (Throwable t) {
-            Log.e(TAG, "准备 gh HOME 失败", t);
-        }
-
-        // 继承当前进程的环境（保留 ANDROID_* / TMPDIR 等），只覆盖 gh 需要的几项。
-        java.util.Map<String, String> envMap = new java.util.LinkedHashMap<String, String>();
-        try {
-            java.util.Map<String, String> current = System.getenv();
-            if (current != null) envMap.putAll(current);
-        } catch (Throwable t) {
-            Log.e(TAG, "读取当前环境失败", t);
-        }
-        envMap.put("PATH", buildPath());
-        envMap.put("LANG", "C.UTF-8");
-        envMap.put("TERM", "dumb");
-        envMap.put("GH_PAGER", "cat");
-        envMap.put("GH_NO_UPDATE_NOTIFIER", "1");
-        envMap.put("GH_PROMPT_DISABLED", "1");
-        if (home.length() > 0) envMap.put("HOME", home);
-        if (token.length() > 0) envMap.put("GH_TOKEN", token);
-        List<String> envList = new ArrayList<String>();
-        for (java.util.Map.Entry<String, String> e : envMap.entrySet()) {
-            if (e.getKey() != null && e.getValue() != null) {
-                envList.add(e.getKey() + "=" + e.getValue());
-            }
-        }
-        final String[] env = envList.toArray(new String[envList.size()]);
-
-        // 动态选一个可写的 HOME：Shizuku（shell 用户）不能写应用私有目录，就退到 /data/local/tmp；
-        // 普通权限（应用自己）可以写应用目录，/data/local/tmp 又通常不可写。
-        String prelude = "if [ ! -w \"$HOME\" ]; then "
-                + "for h in /data/local/tmp/hkio-gh-home /data/local/tmp /tmp; do "
-                + "mkdir -p \"$h\" 2>/dev/null && [ -w \"$h\" ] && { export HOME=\"$h\"; break; }; "
-                + "done; fi; "
-                + "mkdir -p \"$HOME/.ssh\" 2>/dev/null; chmod 700 \"$HOME/.ssh\" 2>/dev/null; ";
-        final String cmd = prelude
-                + "if ! command -v gh >/dev/null 2>&1; then echo GH_NOT_FOUND; exit 127; fi; "
-                + "if ! command -v ssh >/dev/null 2>&1; then echo SSH_NOT_FOUND; exit 127; fi; "
-                + buildRemoteCommand(cs);
-
-        if (cb != null) cb.onLine("[engine] 通过 gh codespace ssh 连接码空间 " + cs + " …");
+        if (cb != null) cb.onLine("[engine] 通过内置 gh codespace ssh 连接码空间 " + cs + " …");
 
         final Job job = new Job();
-        runAttempt(cmd, env, token, cb, job, 0);
+        final int attempt = 0;
+        // 首次准备内置运行时可能要建目录/链接，放到后台线程，避免卡 UI。
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                BundledTools.Runtime rt;
+                try {
+                    rt = BundledTools.prepare(ctx);
+                } catch (Throwable e) {
+                    Log.e(TAG, "准备内置运行时失败", e);
+                    if (cb != null) cb.onLine("[engine] 内置 gh/ssh 运行时不可用：" + e.getMessage());
+                    if (!job.cancelled) {
+                        done(cb, new Out(false, null,
+                                "BUNDLED_RUNTIME_MISSING\n内置 gh/ssh 运行时不可用：" + e.getMessage()
+                                        + "\n\n这个 APK 只带 arm64-v8a 的内置运行时；如果手机是其他架构，"
+                                        + "或者安装时系统剥离了 native 库，就会失败。",
+                                Shell.CODE_NO_BACKEND));
+                    }
+                    return;
+                }
+                if (job.cancelled) return;
+
+                // 内置 gh 不会继承 Termux 的登录状态：没有令牌、$HOME 里也没有
+                // gh 的登录配置时，gh codespace ssh 必然会失败，提前给明确原因。
+                if (token.length() == 0 && !hasGhLogin(rt.homeDir)) {
+                    if (cb != null) cb.onLine("[engine] 没有可用的 GitHub 凭据（未配置令牌，内置 gh 也没有登录配置）");
+                    if (!job.cancelled) {
+                        done(cb, new Out(false, null,
+                                "GH_AUTH_MISSING\n没有可用的 GitHub 凭据。\n\n"
+                                        + "App 自带的 gh 不会读 Termux 里 gh 的登录状态；"
+                                        + "请在「设置 → 更新 → GitHub 令牌」里添加一个有 codespace 权限的令牌后再点连接。",
+                                Shell.CODE_BAD_ARGS));
+                    }
+                    return;
+                }
+
+                // 只覆盖 gh 需要的变量，其余继承当前进程环境（保留 ANDROID_* 等）。
+                java.util.Map<String, String> envMap = new java.util.LinkedHashMap<String, String>();
+                try {
+                    java.util.Map<String, String> current = System.getenv();
+                    if (current != null) envMap.putAll(current);
+                } catch (Throwable e) {
+                    Log.e(TAG, "读取当前环境失败", e);
+                }
+                // 内置 bin 目录放最前面：gh 内部调用 ssh / ssh-keygen 时会先找到它们。
+                envMap.put("PATH", rt.binDir + ":/system/bin:/system/xbin:/vendor/bin");
+                envMap.put("HOME", rt.homeDir);
+                // 固定配置目录：内置 gh 的登录配置只认这个位置，不与系统/其他环境的 XDG 配置混用。
+                envMap.put("XDG_CONFIG_HOME", rt.homeDir + "/.config");
+                envMap.put("GH_CONFIG_DIR", rt.homeDir + "/.config/gh");
+                envMap.put("TMPDIR", rt.tmpDir);
+                envMap.put("LANG", "C.UTF-8");
+                envMap.put("TERM", "dumb");
+                envMap.put("GH_PAGER", "cat");
+                envMap.put("GH_NO_UPDATE_NOTIFIER", "1");
+                envMap.put("GH_PROMPT_DISABLED", "1");
+                if (token.length() > 0) envMap.put("GH_TOKEN", token);
+                java.util.List<String> envList = new java.util.ArrayList<String>();
+                for (java.util.Map.Entry<String, String> e : envMap.entrySet()) {
+                    if (e.getKey() != null && e.getValue() != null) {
+                        envList.add(e.getKey() + "=" + e.getValue());
+                    }
+                }
+                final String[] env = envList.toArray(new String[envList.size()]);
+
+                // 用 App 自身权限（普通应用 uid）执行内置二进制，不走 Shizuku / Root。
+                final String cmd = "if ! command -v gh >/dev/null 2>&1; then echo GH_NOT_FOUND; exit 127; fi; "
+                        + "if ! command -v ssh >/dev/null 2>&1; then echo SSH_NOT_FOUND; exit 127; fi; "
+                        + "if ! gh --version >/dev/null 2>&1; then echo BUNDLED_RUNTIME_BROKEN; "
+                        + "echo '- gh --version 输出：'; gh --version 2>&1 | tail -5; exit 126; fi; "
+                        + "if ! ssh -V >/dev/null 2>&1; then echo BUNDLED_RUNTIME_BROKEN; "
+                        + "echo '- ssh -V 输出：'; ssh -V 2>&1 | tail -5; exit 126; fi; "
+                        + "echo '[engine] 内置运行时自检通过：'; "
+                        + "gh --version 2>&1 | head -1; ssh -V 2>&1 | head -1; "
+                        + buildRemoteCommand(cs);
+                runAttempt(cmd, env, token, cb, job, attempt, true);
+            }
+        }, "engine-prepare");
+        t.setDaemon(true);
+        t.start();
         return job;
+    }
+
+    /** 内置 gh 的 HOME 里是否已有登录配置（hosts.yml）。 */
+    private static boolean hasGhLogin(String home) {
+        if (home == null || home.length() == 0) return false;
+        try {
+            File hosts = new File(new File(new File(home, ".config"), "gh"), "hosts.yml");
+            return hosts.isFile() && hosts.length() > 0;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     /** 判断 gh/SSH 连接阶段的临时错误（可重试一次）。 */
@@ -245,7 +285,8 @@ public final class EngineLauncher {
     }
 
     private static void runAttempt(final String cmd, final String[] env, final String token,
-                                   final Cb cb, final Job job, final int attempt) {
+                                   final Cb cb, final Job job, final int attempt,
+                                   final boolean direct) {
         final Shell.Cb shellCb = new Shell.Cb() {
             public void onLine(String line, boolean isErr) {
                 if (job.cancelled || cb == null) return;
@@ -263,7 +304,7 @@ public final class EngineLauncher {
                 // gh codespace ssh 偶发超时/中断：自动重试一次（远端脚本是幂等的）。
                 if (attempt == 0 && r != null && r.code != 0 && isTransient(text)) {
                     if (cb != null) cb.onLine("[engine] gh codespace ssh 连接中断，正在重试一次…");
-                    runAttempt(cmd, env, token, cb, job, 1);
+                    runAttempt(cmd, env, token, cb, job, 1, direct);
                     return;
                 }
 
@@ -279,12 +320,18 @@ public final class EngineLauncher {
                 boolean running = text.contains("DSH_ALREADY_RUNNING");
                 int code = r == null ? Shell.CODE_NO_BACKEND : r.code;
                 String extra = "";
-                if (text.contains("GH_NOT_FOUND")) {
-                    extra = "\n\n本机 shell 里找不到 gh 命令（App 的 Shell 运行在 Android 环境，不是 Ubuntu）。"
-                            + "本机搜索了系统 PATH、/data/local/tmp 和 Termux 的 bin 目录。"
-                            + "请把可用的 gh 放到这些位置之一，或确认 Shizuku/Root 已开启。";
+                if (text.contains("GH_AUTH_MISSING")) {
+                    extra = "\n\n没有可用的 GitHub 凭据：请到「设置 → 更新 → GitHub 令牌」添加令牌"
+                            + "（需要 codespace 权限）。App 自带的 gh 不读 Termux 里 gh 的登录状态。";
+                } else if (text.contains("GH_NOT_FOUND")) {
+                    extra = "\n\nApp 自带的 gh 运行时没有出现在 PATH 里（这不该发生，除非内置运行时准备失败）。"
+                            + "请重启 App 再试；仍失败就把这段输出发给开发者。";
                 } else if (text.contains("SSH_NOT_FOUND")) {
-                    extra = "\n\n本机 shell 里找不到 ssh 命令；gh codespace ssh 需要 ssh 客户端。";
+                    extra = "\n\nApp 自带的 ssh 运行时没有出现在 PATH 里；gh codespace ssh 需要 ssh 客户端。"
+                            + "这不该发生，除非内置运行时准备失败。";
+                } else if (text.contains("BUNDLED_RUNTIME_BROKEN")) {
+                    extra = "\n\nApp 自带的 gh/ssh 运行时在这台手机上跑不起来（上面的版本输出是原始报错）。"
+                            + "这是内置运行时与系统不兼容，不是你的令牌或码空间的问题。";
                 } else if (text.contains("DSH_NOT_INSTALLED")) {
                     extra = "\n\n码空间里没有安装 dsh：在码空间终端执行 npm install -g @deepseek-ai/dsh。";
                 } else if (isTransient(text)) {
@@ -293,7 +340,7 @@ public final class EngineLauncher {
                 if (code != 0 && !text.contains("DSH_START_FAILED") && !text.contains("DSH_NOT_INSTALLED")
                         && !text.contains("GH_NOT_FOUND") && !text.contains("SSH_NOT_FOUND")
                         && !isTransient(text)) {
-                    extra = extra + "\n\n可检查：GitHub 令牌是否有 codespace 权限；gh 是否已登录（gh auth login）；"
+                    extra = extra + "\n\n可检查：设置 → 更新 → GitHub 令牌是否有 codespace 权限；"
                             + "码空间名称是否正确。";
                 }
                 if (extra.length() > 0) text = text + extra;
@@ -306,20 +353,15 @@ public final class EngineLauncher {
             return;
         }
         try {
-            Shell.execAsync(cmd, env, 420, shellCb);
+            if (direct) {
+                Shell.execAsyncDirect(cmd, env, 420, shellCb);
+            } else {
+                Shell.execAsync(cmd, env, 420, shellCb);
+            }
         } catch (Throwable t) {
             Log.e(TAG, "启动引擎失败", t);
             done(cb, new Out(false, null, "启动失败：" + t.getMessage(), Shell.CODE_NO_BACKEND));
         }
-    }
-
-    /** 候选 PATH：系统目录 + Termux 常见目录（App 自身的 Shell 通常只有系统 PATH）。 */
-    private static String buildPath() {
-        return "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-                + ":/system/bin:/system/xbin:/vendor/bin"
-                + ":/data/local/tmp"
-                + ":/data/data/com.termux/files/usr/bin"
-                + ":/data/user/0/com.termux/files/usr/bin";
     }
 
     private static String maskSecrets(String s, String token) {

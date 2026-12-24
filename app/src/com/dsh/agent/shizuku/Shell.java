@@ -230,6 +230,21 @@ public final class Shell {
     }
 
     /**
+     * 只用 App 自身权限（普通应用 uid）异步执行，不走 Shizuku / Root。
+     * 用于运行 App 自带的可执行文件（nativeLibraryDir 里的 lib*.so），避免高权限后端
+     * 读不到应用私有目录。
+     */
+    public static void execAsyncDirect(final String cmd, final String[] env, int timeoutSec, final Cb cb) {
+        final int timeout = normalizeTimeout(timeoutSec);
+        submitIo(new Runnable() {
+            @Override
+            public void run() {
+                execute(cmd, env, timeout, cb, B_DIRECT);
+            }
+        });
+    }
+
+    /**
      * 以指定 uid 执行。uid=0 需要 Root；uid=2000（shell）走正常三级回退；
      * 其他 uid 需要 Root 链式 su 切换。没有 Root 时如实返回失败，不冒充成功。
      */

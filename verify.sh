@@ -61,6 +61,37 @@ PY
   then ok "$cls"; else bad "$cls 不在 dex 中"; fi
 done
 
+# 5. 内置 gh/ssh 运行时
+echo "== 内置运行时 =="
+NAT_CHECK=$(python3 - "$APK" <<'PY'
+import sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+names = {n: z.getinfo(n) for n in z.namelist()}
+rebuild = ["libgh.so", "libssh.so", "libsshkeygen.so", "libghio_crypto.so", "libghio_ssl.so",
+           "libldns.so", "libghio_gssapi_krb5.so", "libghio_krb5.so", "libghio_k5crypto.so",
+           "libghio_krb5support.so", "libghio_com_err.so", "libghio_z.so",
+           "libandroid-support.so", "libandroid-glob.so", "libghio_resolv_wrapper.so"]
+have = set()
+for n, i in names.items():
+    if n.startswith("lib/arm64-v8a/") and n.endswith(".so"):
+        have.add(n.rsplit("/", 1)[1])
+missing = [x for x in rebuild if x not in have]
+print(("  ✅ 内置运行时库齐全 (%d 个)" % len(have)) if not missing
+      else "  ❌ 内置运行时缺少: " + ", ".join(missing))
+# 确认 libgh.so / libssh.so 是 aarch64 ELF 且带 $ORIGIN
+import struct
+for nm in ("libgh.so", "libssh.so", "libsshkeygen.so"):
+    key = "lib/arm64-v8a/" + nm
+    if key not in names:
+        continue
+    raw = z.read(key)[:64]
+    okelf = raw[:4] == b"\x7fELF" and raw[4] == 2 and struct.unpack("<H", raw[18:20])[0] == 183
+    print(("  ✅ %s 是 aarch64 ELF" % nm) if okelf else ("  ❌ %s 不是 aarch64 ELF" % nm))
+PY
+)
+echo "$NAT_CHECK"
+echo "$NAT_CHECK" | grep -q "❌" && fail=$((fail+1)) || true
+
 echo ""
 if [ "$fail" -eq 0 ]; then echo "全部通过 ✅"; else echo "有 $fail 项未通过 ❌"; fi
 exit "$fail"

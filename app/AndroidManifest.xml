@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.dsh.agent"
-    android:versionCode="9"
-    android:versionName="1.0.8">
+    android:versionCode="10"
+    android:versionName="1.0.9">
 
     <uses-sdk
         android:minSdkVersion="26"
@@ -54,6 +54,7 @@
         android:usesCleartextTraffic="true"
         android:networkSecurityConfig="@xml/network_security_config"
         android:requestLegacyExternalStorage="true"
+        android:extractNativeLibs="true"
         android:supportsRtl="true">
 
         <!-- Shizuku v13 / 用户服务模式：Android 11+ 需要此标记才能拿到 SUPPORTED_V3 授权 -->

@@ -93,7 +93,7 @@ public final class ConnectionCard {
         card.addView(title);
 
         TextView desc = new TextView(ctx);
-        desc.setText("连接前会先弹出三重警告。确认后 App 会通过 gh codespace ssh 在码空间里运行启动脚本："
+        desc.setText("连接前会先弹出三重警告。确认后 App 会用自带的 gh / ssh 在码空间里运行启动脚本："
                 + "DSH 已在运行就直接进入，没运行就启动引擎，并把输出显示出来，再打开它的 WebUI。"
                 + "公共 DSH 是共享实例，可能看到别人的对话记录。");
         desc.setTextSize(12);
@@ -160,9 +160,9 @@ public final class ConnectionCard {
                 "公共 DSH 所在的服务器存储空间有限（共享资源），上传大文件或保存太多对话可能导致空间用满、"
                         + "服务不可用。",
                 "确认连接公共 DSH？",
-                "点击「继续连接」后，App 会用 gh codespace ssh 在码空间（" + codespace
+                "点击「继续连接」后，App 会用自带的 gh codespace ssh 在码空间（" + codespace
                         + "）里运行启动脚本并显示输出：DSH 已在运行就直接返回 WebUI 地址；没运行就启动引擎，"
-                        + "等它就绪后再打开 WebUI。需要本机 shell 里有 gh 和 ssh。",
+                        + "等它就绪后再打开 WebUI。内置运行时随 APK 安装，不需要 Termux、Shizuku 或 Root。",
                 new Runnable() {
                     public void run() {
                         startEngine("公共 DSH 引擎", codespace, fallback);

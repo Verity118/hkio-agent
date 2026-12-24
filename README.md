@@ -3,9 +3,10 @@
 一个借助 Shizuku 提权的 Android AI Agent 应用：配置自己的模型 API，让模型通过 GUI 自动化完成手机上的各种操作；同时附带命令助手和一个本地多协议模型网关。
 
 - 包名：`com.dsh.agent`
-- 版本：1.0.8（versionCode 9）
+- 版本：1.0.9（versionCode 10）
 - minSdk 26 / targetSdk 34
 - 纯 Java，**无 Gradle、无 AndroidX、无第三方库**（Shizuku API 除外）
+- 安装包内置 Android 可执行的 `gh` / `ssh` 运行时（arm64-v8a，约 18MB），APK 约 19MB
 - 应用内选择签名 **Hkio**，APK 使用 v1 + v2 + v3 三档签名
 
 ## 功能
@@ -32,9 +33,9 @@
 
 1. **可能有别人的对话记录**：公共 DSH 是共享实例，里面可能包含别人的对话记录、文件和工作区；看到的内容不一定属于你，请勿删除或修改别人的东西。
 2. **服务器存储空间有限**：共享资源，上传大文件或保存太多对话可能把空间用满、导致服务不可用。
-3. **最终确认**：点「继续连接」后，App 会用本机 shell 执行 `gh codespace ssh` 在码空间里运行启动脚本并显示输出；需要本机 shell 里有 `gh` 和 `ssh`。
+3. **最终确认**：点「继续连接」后，App 会用**自带的** `gh` / `ssh`（随 APK 安装）执行 `gh codespace ssh` 在码空间里运行启动脚本并显示输出；不需要 Termux、Shizuku 或 Root。
 
-确认后 App 用本机 shell 执行：
+确认后 App 用内置运行时执行：
 
 ```bash
 gh codespace ssh -c <码空间> -- bash -lc "echo <base64> | base64 -d | bash"
@@ -52,9 +53,12 @@ App 用深色输出对话框实时显示命令输出。成功后自动打开脚�
 
 ### 依赖与权限
 
-- 执行命令的本机 shell 里要有 `gh` 和 `ssh`：App 会搜索系统 `PATH`、`/data/local/tmp` 和 Termux 的 bin 目录；找不到会明确报 `GH_NOT_FOUND` / `SSH_NOT_FOUND`。
-- `gh` 需要访问 Codespaces 的权限：优先使用「设置 → 更新 → GitHub 令牌」里配置的第一个令牌（作为 `GH_TOKEN` 传给 `gh`），该令牌要有 `codespace` 权限。
-- 没有配置令牌时不传 `GH_TOKEN`，由 `gh` 使用自己的登录状态（`gh auth login`）；同样需要有 codespace 权限。
+- **内置运行时**：APK 的 `lib/arm64-v8a/` 里带了这个 App 使用的 `gh`、`ssh`、`ssh-keygen` 和它们所需的 OpenSSL/Kerberos/ldns 等库（来自 Termux 的 Android aarch64 构建，已用 `patchelf` 改成 `$ORIGIN` 依赖并改名，避免与系统库冲突）。安装时由系统解压到 `nativeLibraryDir`；App 首次连接时在应用私有目录 `files/runtime/bin` 建 `gh` / `ssh` / `ssh-keygen` 链接，并把该目录放到 `PATH` 最前面，因此 `gh` 内部调用 `ssh` / `ssh-keygen` 也会用内置版本。
+- 运行时由 App **以自身权限**执行（`Shell.execAsyncDirect`），不调用 Shizuku / Root；`HOME` 是应用私有的 `files/gh-home`，`TMPDIR` 是 `files/runtime/tmp`。**不需要 Termux、Shizuku、Root，也不写入 `/data/local`。**
+- 只有 **arm64-v8a** 设备可用；APK 里没有 armeabi-v7a/x86 版本。内置运行时缺失（例如被系统剥离）或跑不起来时会明确报 `BUNDLED_RUNTIME_MISSING` / `BUNDLED_RUNTIME_BROKEN`，不会假装成功。
+- 首次连接会先跑 `gh --version` 和 `ssh -V` 自检；找不到 `gh`/`ssh` 会报 `GH_NOT_FOUND` / `SSH_NOT_FOUND`（正常不应出现）。
+- **GitHub 凭据**：内置 `gh` 不会继承 Termux 里 `gh auth login` 的登录状态；请到「设置 → 更新 → GitHub 令牌」配置一个带 `codespace` 权限的令牌（作为 `GH_TOKEN` 传给内置 gh）。没有令牌且内置 `$HOME` 里没有 gh 登录配置时，会在连接前直接报 `GH_AUTH_MISSING`。
+- `gh` 需要访问 Codespaces 的权限：优先使用「设置 → 更新 → GitHub 令牌」里配置的第一个令牌（作为 `GH_TOKEN` 传给根 App 内置的 `gh`），该令牌要有 `codespace` 权限。
 - 手机浏览器打开 `https://<码空间>-3080.app.github.dev` 时，码空间转发的 3080 端口默认是 **private**：浏览器需要先登录 GitHub 并完成回跳；如果还是打不开，在码空间 Ports 面板把 3080 设为 public（或改用 `gh` 配置里的转发地址）。
 
 ### 配置项
@@ -76,10 +80,12 @@ App 用深色输出对话框实时显示命令输出。成功后自动打开脚�
 
 ### 常见失败排查
 
-- `GH_NOT_FOUND`：本机 shell（Shizuku / Root / 普通权限的 Android 环境，不是 Ubuntu）里找不到 `gh`。把可用的 `gh` 放到系统 `PATH`、`/data/local/tmp` 或 Termux bin 目录之一，或确认 Shizuku / Root 已开启。
-- `SSH_NOT_FOUND`：本机 shell 里找不到 `ssh`；`gh codespace ssh` 需要 ssh 客户端。
+- `GH_NOT_FOUND` / `SSH_NOT_FOUND`：内置运行时的命令链接没有出现在 `PATH` 里（正常不应出现，除非运行时准备失败）。重启 App 再试；仍失败请把输出发给开发者。
+- `BUNDLED_RUNTIME_MISSING`：APK 里没有 arm64 运行时，或系统安装时剥离了 native 库（此 APK 只支持 arm64-v8a）。
+- `BUNDLED_RUNTIME_BROKEN`：内置 `gh`/`ssh` 在这台手机上跑不起来，输出里会有各自的版本报错。这不是令牌或码空间的问题，请把输出发给开发者。
+- `GH_AUTH_MISSING`：没有配置 GitHub 令牌，内置 `gh` 也没有登录配置。到「设置 → 更新 → GitHub 令牌」添加一个有 `codespace` 权限的令牌。
 - `DSH_NOT_INSTALLED`：码空间里没有安装 `dsh`，在码空间终端执行 `npm install -g @deepseek-ai/dsh`。
-- 令牌 / 登录问题：检查「设置 → 更新 → GitHub 令牌」里第一个令牌是否有 `codespace` 权限，或在 `gh auth login` 已登录后重试；同时确认码空间名称是否正确。
+- 令牌问题：检查「设置 → 更新 → GitHub 令牌」里第一个令牌是否有 `codespace` 权限；同时确认码空间名称是否正确。
 - `DSH_START_FAILED`：对话框里有 DSH 日志尾部，常见原因是 3080 端口占用、启动报错或码空间存储空间满；排查后可点「仍然打开网页」用已保存地址。
 - 取消 / 超时：取消、离开设置页会终止命令并丢弃旧回调，重新点「连接公共 DSH」即可；脚本轮询地址最多约 2 分钟，整个命令约 7 分钟超时（连接阶段偶发超时会自动重试一次），超时或连接慢时先确认 GitHub 网络可达再重试。码空间 30 分钟无活动会自动 Shutdown，下次连接会先唤醒它。
 
@@ -155,7 +161,16 @@ export ANDROID_SDK=/path/to/android-sdk
 
 首次构建时如果没有签名密钥，脚本会在 `keystore/hkio.keystore` 自动生成一个本地密钥（别名 `Hkio`，密码 `android`）；也可以通过 `KEYSTORE`、`KS_ALIAS`、`KS_PASS` 环境变量指定自己的密钥。
 
-构建流程：`aapt2 compile` → `aapt2 link`（生成 R.java）→ `javac`（source/target 8）→ `d8` → 打包 `classes.dex` → `zipalign` → `apksigner`（v1+v2+v3）。
+构建流程：`aapt2 compile` → `aapt2 link`（生成 R.java）→ `javac`（source/target 8）→ `d8` → 打包 `classes.dex` + `native/arm64-v8a/*.so` → `zipalign` → `apksigner`（v1+v2+v3）。
+
+内置运行时放在仓库的 `native/arm64-v8a/`（由 `build.sh` 打进 APK 的 `lib/arm64-v8a/`）。
+这些文件来自 Termux 的 `gh 2.108.0` 与 `openssh 10.6p2-1`（aarch64），处理方式：
+
+1. 把 `gh` / `ssh` / `ssh-keygen` 改名为 `libgh.so` / `libssh.so` / `libsshkeygen.so`（Android 安装到 `lib/` 下的文件才能被执行）；
+2. 把依赖库改成不冲突的名字（`libcrypto.so.4` → `libghio_crypto.so` 等）；
+3. 对每个 ELF 用 `patchelf --set-rpath '$ORIGIN'`，并给改名后的库设置 `SONAME`；主程序的 `NEEDED` 指向新名字。
+
+Android 安装/更新 APK 时会把 `lib/arm64-v8a/` 下的文件解压到 `nativeLibraryDir`（权限 755），App 用自己的 uid 直接执行；APK manifest 里设置了 `android:extractNativeLibs="true"`。
 
 ### Shizuku 依赖
 

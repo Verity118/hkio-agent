@@ -67,8 +67,8 @@ echo "==> 链接资源 (aapt2 link)"
   --auto-add-overlay \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 9 \
-  --version-name "1.0.8"
+  --version-code 10 \
+  --version-name "1.0.9"
 
 echo "==> 编译 Java (javac)"
 find "$SRC" "$GEN" -name '*.java' > "$BUILD/sources.txt"
@@ -110,22 +110,35 @@ java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \
 echo "==> 打包 APK"
 cd "$BUILD"
 cp base.apk unsigned.apk
-python3 - "$DEX" <<'PY'
+python3 - "$DEX" "$ROOT/native/arm64-v8a" <<'PY'
 import sys, zipfile, os
 dexdir = sys.argv[1]
+nativedir = sys.argv[2]
 z = zipfile.ZipFile("unsigned.apk", "a", zipfile.ZIP_DEFLATED)
 for n in sorted(os.listdir(dexdir)):
     if n.endswith(".dex"):
         z.write(os.path.join(dexdir, n), n)
         print("   +", n)
+# 内置 gh / ssh 运行时（已用 patchelf 处理过依赖，见 README）
+if os.path.isdir(nativedir):
+    for n in sorted(os.listdir(nativedir)):
+        if n.endswith(".so"):
+            z.write(os.path.join(nativedir, n), "lib/arm64-v8a/" + n)
+            print("   + lib/arm64-v8a/" + n)
+else:
+    print("!! 缺少 native/arm64-v8a，内置运行时不会被打包")
 z.close()
 PY
+
+if [ ! -f "$ROOT/native/arm64-v8a/libgh.so" ]; then
+  echo "!! native/arm64-v8a 缺少 libgh.so，构建终止"; exit 1
+fi
 
 echo "==> 对齐 (zipalign)"
 "$ZIPALIGN" -f -p 4 unsigned.apk aligned.apk
 
 echo "==> 签名 Hkio (v1 + v2 + v3)"
-OUT="$ROOT/HkioAgent-${MODE}-1.0.8.apk"
+OUT="$ROOT/HkioAgent-${MODE}-1.0.9.apk"
 java -jar "$BT/lib/apksigner.jar" sign \
   --ks "$KEYSTORE" --ks-key-alias "$KS_ALIAS" \
   --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
