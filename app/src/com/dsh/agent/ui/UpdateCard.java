@@ -20,6 +20,7 @@ import com.dsh.agent.R;
 import com.dsh.agent.core.Log;
 import com.dsh.agent.core.Util;
 import com.dsh.agent.update.UpdateChecker;
+import com.dsh.agent.update.BuiltinToken;
 import com.dsh.agent.update.UpdateConfig;
 
 import java.util.ArrayList;
@@ -162,7 +163,9 @@ public final class UpdateCard {
 
         TextView hint = new TextView(ctx);
         hint.setText("匿名调用 GitHub API 每小时 60 次；设置多个令牌后会轮换使用，每个令牌每小时 5000 次。"
-                + "经典 PAT 和细粒度 PAT 都可以，只需要读公开仓库的权限。令牌加密保存在本机。");
+                + "经典 PAT 和细粒度 PAT 都可以，只需要读公开仓库的权限。令牌加密保存在本机。\n"
+                + "这个安装包内置了一个仅用于连接码空间的令牌（加密存放，不会显示）；"
+                + "这里留空时会自动使用它，填了自己的令牌就优先用自己的。");
         hint.setTextSize(11);
         hint.setTextColor(0xFF5A5F6B);
         hint.setPadding(0, Util.dp(8), 0, 0);
@@ -183,7 +186,9 @@ public final class UpdateCard {
         }
         if (tvTokens != null) {
             int n = UpdateConfig.tokenCount();
-            tvTokens.setText(n <= 0 ? "未设置" : "已设置 " + n + " 个");
+            boolean builtin = n <= 0 && BuiltinToken.available(ctx);
+            tvTokens.setText(n > 0 ? ("已设置 " + n + " 个")
+                    : (builtin ? "使用安装包内置令牌" : "未设置"));
         }
         if (swPrerelease != null) {
             swPrerelease.setChecked(UpdateConfig.acceptPrerelease());

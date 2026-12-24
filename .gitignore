@@ -13,3 +13,6 @@ keystore.properties
 .gradle/
 *.iml
 local.properties
+
+# 本地敏感文件（构建用内置令牌）
+secrets/

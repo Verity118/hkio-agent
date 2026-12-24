@@ -67,8 +67,8 @@ echo "==> 链接资源 (aapt2 link)"
   --auto-add-overlay \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 10 \
-  --version-name "1.0.9"
+  --version-code 11 \
+  --version-name "1.0.10"
 
 echo "==> 编译 Java (javac)"
 find "$SRC" "$GEN" -name '*.java' > "$BUILD/sources.txt"
@@ -107,13 +107,30 @@ java -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 \
   $ROOT/libs/shizuku-aidl/classes.jar \
   $ROOT/libs/shizuku-shared/classes.jar
 
+echo "==> 内置 GitHub 令牌（可选，加密为 asset）"
+ASSETS="$BUILD/assets"
+mkdir -p "$ASSETS"
+TOKEN_FILE="${BUILTIN_TOKEN_FILE:-$ROOT/secrets/builtin_gh_token.txt}"
+if [ -f "$TOKEN_FILE" ]; then
+  # 用签名证书的 SHA-256 派生密钥（App 运行时读自己的签名证书），换签名后旧密文无法解开。
+  CERT_SHA="$(keytool -exportcert -alias "$KS_ALIAS" -keystore "$KEYSTORE" -storepass "$KS_PASS" 2>/dev/null | sha256sum | awk '{print $1}')"
+  if [ -z "$CERT_SHA" ]; then echo "!! 取签名证书指纹失败，构建终止"; exit 1; fi
+  rm -rf "$BUILD/toolclasses" && mkdir -p "$BUILD/toolclasses"
+  javac -encoding UTF-8 -d "$BUILD/toolclasses" "$ROOT/tools/SealToken.java"
+  java -cp "$BUILD/toolclasses" SealToken "$TOKEN_FILE" "$ASSETS/builtin_token.bin" "$CERT_SHA"
+else
+  echo "   未找到 $TOKEN_FILE（公开仓库不含该文件），本构建不含内置令牌"
+  echo "   需要内置时：把仅含 codespace 权限的令牌放到该文件（已在 .gitignore），再重新构建。"
+fi
+
 echo "==> 打包 APK"
 cd "$BUILD"
 cp base.apk unsigned.apk
-python3 - "$DEX" "$ROOT/native/arm64-v8a" <<'PY'
+python3 - "$DEX" "$ROOT/native/arm64-v8a" "$ASSETS" <<'PY'
 import sys, zipfile, os
 dexdir = sys.argv[1]
 nativedir = sys.argv[2]
+assetsdir = sys.argv[3]
 z = zipfile.ZipFile("unsigned.apk", "a", zipfile.ZIP_DEFLATED)
 for n in sorted(os.listdir(dexdir)):
     if n.endswith(".dex"):
@@ -127,6 +144,11 @@ if os.path.isdir(nativedir):
             print("   + lib/arm64-v8a/" + n)
 else:
     print("!! 缺少 native/arm64-v8a，内置运行时不会被打包")
+# 内置令牌密文（只有这个加密文件，明文从不进 APK）
+tok = os.path.join(assetsdir, "builtin_token.bin")
+if os.path.isfile(tok):
+    z.write(tok, "assets/builtin_token.bin")
+    print("   + assets/builtin_token.bin (encrypted)")
 z.close()
 PY
 
@@ -138,7 +160,7 @@ echo "==> 对齐 (zipalign)"
 "$ZIPALIGN" -f -p 4 unsigned.apk aligned.apk
 
 echo "==> 签名 Hkio (v1 + v2 + v3)"
-OUT="$ROOT/HkioAgent-${MODE}-1.0.9.apk"
+OUT="$ROOT/HkioAgent-${MODE}-1.0.10.apk"
 java -jar "$BT/lib/apksigner.jar" sign \
   --ks "$KEYSTORE" --ks-key-alias "$KS_ALIAS" \
   --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \

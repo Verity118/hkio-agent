@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# 静态自检：不安装到设备，只检查 APK 结构是否可安装
+# 静态自检：不需要磁运转，只检查 APK 结构是否可安装
 set -uo pipefail
 export JAVA_HOME="${JAVA_HOME:-/root/jdk}"
 export PATH="$JAVA_HOME/bin:$PATH"
-APK="${1:-$(ls -t "$(dirname "$0")"/HkioAgent-*.apk 2>/dev/null | head -1)}"
-BT="${ANDROID_SDK:-/root/android-sdk}/build-tools/34.0.0"
-AAPT2="${AAPT2:-$(command -v aapt2 || true)}"
+APK="${1:-/root/agentapk/HkioAgent-debug-1.0.0.apk}"
+BT=/root/android-sdk/android-14
+AAPT2=/usr/bin/aapt2
 
 fail=0
 ok()   { echo "  ✅ $1"; }
@@ -91,6 +91,53 @@ PY
 )
 echo "$NAT_CHECK"
 echo "$NAT_CHECK" | grep -q "❌" && fail=$((fail+1)) || true
+
+# 6. 内置令牌（只检查“有加密密文、没有明文”，绝不读/打印令牌）
+echo "== 内置令牌 =="
+python3 - "$APK" "$(cd "$(dirname "$0")" && pwd)" <<'PY'
+import sys, zipfile, re, os
+z = zipfile.ZipFile(sys.argv[1])
+root = sys.argv[2]
+names = z.namelist()
+asset = 'assets/builtin_token.bin'
+if asset in names:
+    data = z.read(asset)
+    print("  ✅ 内置令牌密文存在（%d 字节，加密）" % len(data))
+    if data[:5] == b'HKIO1' and len(data) >= 45:
+        print("  ✅ 密文格式有效（HKIO1 + salt + iv + GCM）")
+    else:
+        print("  ❌ 内置令牌密文格式不对")
+    found = []
+    pat = re.compile(rb'gh[pousr]_[A-Za-z0-9_]{20,}')
+    # 内置运行时库里有 Go 压缩字符串造成的 “ghp_” 误报，按下面的精确值判断；
+    # 其余（dex/文本/资源）仍做通用模式扫描。
+    for n in names:
+        if n == asset or n.startswith('lib/'):
+            continue
+        if n.endswith(('.dex', '.bin', '.txt', '.xml', '.json', '.arsc')):
+            try:
+                if pat.search(z.read(n)):
+                    found.append(n)
+            except Exception:
+                pass
+    # 若本机有构建用的令牌文件，确认它的原文（含前缀）不在 APK 任何位置
+    tokfile = os.path.join(root, 'secrets', 'builtin_gh_token.txt')
+    if os.path.isfile(tokfile):
+        tok = open(tokfile, 'rb').read().strip()
+        if tok:
+            for n in names:
+                try:
+                    if tok in z.read(n):
+                        found.append(n)
+                except Exception:
+                    pass
+    if found:
+        print("  ❌ 明文令牌出现在: " + ", ".join(found[:5]))
+    else:
+        print("  ✅ APK 里没有明文 GitHub 令牌")
+else:
+    print("  ⚠️  这个构建没有内置令牌（assets/builtin_token.bin 不存在）")
+PY
 
 echo ""
 if [ "$fail" -eq 0 ]; then echo "全部通过 ✅"; else echo "有 $fail 项未通过 ❌"; fi

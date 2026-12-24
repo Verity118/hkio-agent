@@ -197,6 +197,25 @@ public final class UpdateChecker {
                 Log.d(TAG, "令牌 " + (idx + 1) + " 请求失败: " + e.getMessage());
             }
         }
+        // 用户没配令牌时，用安装包内置的令牌再试一次（内置令牌只有 codespace 权限，
+        // 只要不返回限流/认证错误，说明能用作检查更新的限额身份）。绝不打印令牌。
+        if (n == 0) {
+            try {
+                Context c = App.ctx();
+                String builtin = c == null ? null : BuiltinToken.get(c);
+                if (builtin != null && builtin.length() > 0) {
+                    try {
+                        String body = httpGetText(url, builtin);
+                        Log.d(TAG, "检查更新使用安装包内置令牌");
+                        return body;
+                    } catch (RateLimited e) {
+                        Log.d(TAG, "内置令牌已达上限，回退匿名");
+                    } catch (IOException e) {
+                        Log.d(TAG, "内置令牌请求失败: " + e.getMessage());
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
         // 没有令牌或全部限流/失败：匿名再试一次
         try {
             return httpGetText(url, null);

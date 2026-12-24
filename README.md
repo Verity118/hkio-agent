@@ -3,7 +3,7 @@
 一个借助 Shizuku 提权的 Android AI Agent 应用：配置自己的模型 API，让模型通过 GUI 自动化完成手机上的各种操作；同时附带命令助手和一个本地多协议模型网关。
 
 - 包名：`com.dsh.agent`
-- 版本：1.0.9（versionCode 10）
+- 版本：1.0.10（versionCode 11）
 - minSdk 26 / targetSdk 34
 - 纯 Java，**无 Gradle、无 AndroidX、无第三方库**（Shizuku API 除外）
 - 安装包内置 Android 可执行的 `gh` / `ssh` 运行时（arm64-v8a，约 18MB），APK 约 19MB
@@ -57,7 +57,10 @@ App 用深色输出对话框实时显示命令输出。成功后自动打开脚�
 - 运行时由 App **以自身权限**执行（`Shell.execAsyncDirect`），不调用 Shizuku / Root；`HOME` 是应用私有的 `files/gh-home`，`TMPDIR` 是 `files/runtime/tmp`。**不需要 Termux、Shizuku、Root，也不写入 `/data/local`。**
 - 只有 **arm64-v8a** 设备可用；APK 里没有 armeabi-v7a/x86 版本。内置运行时缺失（例如被系统剥离）或跑不起来时会明确报 `BUNDLED_RUNTIME_MISSING` / `BUNDLED_RUNTIME_BROKEN`，不会假装成功。
 - 首次连接会先跑 `gh --version` 和 `ssh -V` 自检；找不到 `gh`/`ssh` 会报 `GH_NOT_FOUND` / `SSH_NOT_FOUND`（正常不应出现）。
-- **GitHub 凭据**：内置 `gh` 不会继承 Termux 里 `gh auth login` 的登录状态；请到「设置 → 更新 → GitHub 令牌」配置一个带 `codespace` 权限的令牌（作为 `GH_TOKEN` 传给内置 gh）。没有令牌且内置 `$HOME` 里没有 gh 登录配置时，会在连接前直接报 `GH_AUTH_MISSING`。
+- **GitHub 凭据**：优先级为「设置 → 更新 → GitHub 令牌」里你填的第一个令牌 → **安装包内置令牌**（只授予 `codespace` 权限）→ 内置 `$HOME` 里的 `gh hosts.yml`（不继承 Termux 的 `gh auth login`）。使用内置令牌时，日志只显示「使用安装包内置的 GitHub 令牌（仅 codespace 权限）」，不显示令牌本身。三者都没有时会在连接前直接报 `GH_AUTH_MISSING`。
+  - 内置令牌在构建期用「签名证书 SHA-256 + 固定串」经 PBKDF2 派生的 AES-256-GCM 密钥加密，密文作为 `assets/builtin_token.bin` 打进 APK；运行时 App 读取自己的签名证书重新推导密钥解密，缓存在应用私有的加密存储里。**代码仓库里没有任何明文令牌**，只有密文。
+  - **这不是保密手段**：解密逻辑和证书都在 APK 里，拿到安装包的人仍可解出令牌。因此内置令牌只授予 `codespace` scope；APK 一旦被下载，这个令牌就等于半公开，需要时请到 GitHub 吊销并换新（换 `secrets/builtin_gh_token.txt` 后重新构建即可）。
+  - 未配置自己的令牌时，检查更新也会用内置令牌（它能读公开的 Releases API）提高限额。
 - `gh` 需要访问 Codespaces 的权限：优先使用「设置 → 更新 → GitHub 令牌」里配置的第一个令牌（作为 `GH_TOKEN` 传给根 App 内置的 `gh`），该令牌要有 `codespace` 权限。
 - 手机浏览器打开 `https://<码空间>-3080.app.github.dev` 时，码空间转发的 3080 端口默认是 **private**：浏览器需要先登录 GitHub 并完成回跳；如果还是打不开，在码空间 Ports 面板把 3080 设为 public（或改用 `gh` 配置里的转发地址）。
 
@@ -83,7 +86,7 @@ App 用深色输出对话框实时显示命令输出。成功后自动打开脚�
 - `GH_NOT_FOUND` / `SSH_NOT_FOUND`：内置运行时的命令链接没有出现在 `PATH` 里（正常不应出现，除非运行时准备失败）。重启 App 再试；仍失败请把输出发给开发者。
 - `BUNDLED_RUNTIME_MISSING`：APK 里没有 arm64 运行时，或系统安装时剥离了 native 库（此 APK 只支持 arm64-v8a）。
 - `BUNDLED_RUNTIME_BROKEN`：内置 `gh`/`ssh` 在这台手机上跑不起来，输出里会有各自的版本报错。这不是令牌或码空间的问题，请把输出发给开发者。
-- `GH_AUTH_MISSING`：没有配置 GitHub 令牌，内置 `gh` 也没有登录配置。到「设置 → 更新 → GitHub 令牌」添加一个有 `codespace` 权限的令牌。
+- `GH_AUTH_MISSING`：没有配置 GitHub 令牌，安装包里的内置令牌也解不开/已失效，内置 `gh` 也没有登录配置（例如安装包被换过签名）。到「设置 → 更新 → GitHub 令牌」添加一个有 `codespace` 权限的令牌即可。
 - `DSH_NOT_INSTALLED`：码空间里没有安装 `dsh`，在码空间终端执行 `npm install -g @deepseek-ai/dsh`。
 - 令牌问题：检查「设置 → 更新 → GitHub 令牌」里第一个令牌是否有 `codespace` 权限；同时确认码空间名称是否正确。
 - `DSH_START_FAILED`：对话框里有 DSH 日志尾部，常见原因是 3080 端口占用、启动报错或码空间存储空间满；排查后可点「仍然打开网页」用已保存地址。
@@ -164,6 +167,8 @@ export ANDROID_SDK=/path/to/android-sdk
 构建流程：`aapt2 compile` → `aapt2 link`（生成 R.java）→ `javac`（source/target 8）→ `d8` → 打包 `classes.dex` + `native/arm64-v8a/*.so` → `zipalign` → `apksigner`（v1+v2+v3）。
 
 内置运行时放在仓库的 `native/arm64-v8a/`（由 `build.sh` 打进 APK 的 `lib/arm64-v8a/`）。
+内置令牌：构建时若存在 `secrets/builtin_gh_token.txt`（被 `.gitignore` 忽略，命令 `./build.sh` 自动检测），会用 `tools/SealToken.java` 把它加密成 `assets/builtin_token.bin` 打进 APK（明文从不进 APK、不进源码）；没有该文件时构建出的 APK 不含内置令牌。安装包里的令牌为**最小权限**（只授予 `codespace` scope）。生成密文用的密钥来自签名证书 SHA-256，App 运行时用自己的签名证书解密，换签名后旧密文解不开。
+
 这些文件来自 Termux 的 `gh 2.108.0` 与 `openssh 10.6p2-1`（aarch64），处理方式：
 
 1. 把 `gh` / `ssh` / `ssh-keygen` 改名为 `libgh.so` / `libssh.so` / `libsshkeygen.so`（Android 安装到 `lib/` 下的文件才能被执行）；

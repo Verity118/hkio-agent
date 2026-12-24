@@ -5,6 +5,7 @@ import android.content.Context;
 import com.dsh.agent.core.Log;
 import com.dsh.agent.core.Util;
 import com.dsh.agent.shizuku.Shell;
+import com.dsh.agent.update.BuiltinToken;
 import com.dsh.agent.update.UpdateConfig;
 
 import java.io.File;
@@ -164,7 +165,8 @@ public final class EngineLauncher {
             return NOOP;
         }
 
-        // gh 的凭据：优先用更新设置里的第一个 GitHub 令牌；没有就留空，让内置 gh 用自己保存的登录状态。
+        // gh 的凭据：用户自己配置的令牌优先（UI 线程只读这个）；没有就在后台线程里取
+        // 安装包内置的令牌（解密要用 PBKDF2，不能放 UI 线程），最后才看内置 gh 的登录配置。
         String token0 = "";
         try {
             List<String> tokens = UpdateConfig.tokens();
@@ -201,15 +203,32 @@ public final class EngineLauncher {
                 }
                 if (job.cancelled) return;
 
-                // 内置 gh 不会继承 Termux 的登录状态：没有令牌、$HOME 里也没有
-                // gh 的登录配置时，gh codespace ssh 必然会失败，提前给明确原因。
-                if (token.length() == 0 && !hasGhLogin(rt.homeDir)) {
+                // 用户没配令牌：用安装包内置的令牌（最小权限，只在内存里解密、从不显示）。
+                String tokenNow = token; // token 是 start() 里的 final 拷贝，可在匿名内部类里用
+                boolean builtinToken = false;
+                if (tokenNow.length() == 0) {
+                    try {
+                        String bt = BuiltinToken.get(ctx);
+                        if (bt != null && bt.length() > 0) {
+                            tokenNow = bt;
+                            builtinToken = true;
+                        }
+                    } catch (Throwable e) {
+                        Log.d(TAG, "内置令牌不可用: " + e.getClass().getSimpleName());
+                    }
+                }
+                if (builtinToken && cb != null) {
+                    cb.onLine("[engine] 使用安装包内置的 GitHub 令牌（仅 codespace 权限）");
+                }
+
+                // 没有令牌、$HOME 里也没有 gh 登录配置时，gh codespace ssh 必然会失败，提前给明确原因。
+                if (tokenNow.length() == 0 && !hasGhLogin(rt.homeDir)) {
                     if (cb != null) cb.onLine("[engine] 没有可用的 GitHub 凭据（未配置令牌，内置 gh 也没有登录配置）");
                     if (!job.cancelled) {
                         done(cb, new Out(false, null,
                                 "GH_AUTH_MISSING\n没有可用的 GitHub 凭据。\n\n"
-                                        + "App 自带的 gh 不会读 Termux 里 gh 的登录状态；"
-                                        + "请在「设置 → 更新 → GitHub 令牌」里添加一个有 codespace 权限的令牌后再点连接。",
+                                        + "这个安装包没有内置可用的令牌（可能安装包被改过签名，或内置令牌已失效），"
+                                        + "你也没有在设置里配置令牌。请在「设置 → 更新 → GitHub 令牌」里添加一个有 codespace 权限的令牌后再点连接。",
                                 Shell.CODE_BAD_ARGS));
                     }
                     return;
@@ -235,7 +254,7 @@ public final class EngineLauncher {
                 envMap.put("GH_PAGER", "cat");
                 envMap.put("GH_NO_UPDATE_NOTIFIER", "1");
                 envMap.put("GH_PROMPT_DISABLED", "1");
-                if (token.length() > 0) envMap.put("GH_TOKEN", token);
+                if (tokenNow.length() > 0) envMap.put("GH_TOKEN", tokenNow);
                 java.util.List<String> envList = new java.util.ArrayList<String>();
                 for (java.util.Map.Entry<String, String> e : envMap.entrySet()) {
                     if (e.getKey() != null && e.getValue() != null) {
@@ -254,7 +273,7 @@ public final class EngineLauncher {
                         + "echo '[engine] 内置运行时自检通过：'; "
                         + "gh --version 2>&1 | head -1; ssh -V 2>&1 | head -1; "
                         + buildRemoteCommand(cs);
-                runAttempt(cmd, env, token, cb, job, attempt, true);
+                runAttempt(cmd, env, tokenNow, cb, job, attempt, true);
             }
         }, "engine-prepare");
         t.setDaemon(true);
